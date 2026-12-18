@@ -39,6 +39,13 @@ def fetch(link, folder):
            '--print','after_move:%(title)j','-f','bestaudio/best','-o','audio.%(ext)s',url]
     p = subprocess.run(cmd,cwd=folder,capture_output=True,timeout=120)
     if p.returncode or not p.stdout.strip():
+        error=p.stderr.decode(errors='replace').lower()
+        if 'not a bot' in error or 'sign in to confirm' in error:
+            raise ValueError('YouTube requires verification from this server. Upload audio or try recording a tab in Chrome.')
+        if 'video is unavailable' in error:
+            raise ValueError('YouTube reports this video is unavailable.')
+        if '429' in error or '403' in error:
+            raise ValueError('YouTube denied this request. Try uploading audio.')
         raise ValueError('Couldn’t read this video. Try a public clip under 10 minutes or upload audio.')
     return next(Path(folder).glob('audio.*')),json.loads(p.stdout.strip().splitlines()[-1])
 

@@ -19,11 +19,21 @@ canvas{height:clamp(310px,calc(100dvh - 399px),850px)}
 .tools label{gap:4px}.tools select{padding:0 4px}
 canvas{height:40dvh}.row{gap:8px}
 }
+
+#fallback{padding:14px;background:#1b1c26;border-radius:10px;margin:12px 0;line-height:1.5}
+#fallback a{color:var(--b)}
+#fallback button{display:inline-flex;margin:8px 8px 0 0;border-color:#55586d}
 </style>
 <header><div class="brand"><svg viewBox="0 0 36 40" stroke-width="7"><path stroke="#54dfcf" d="M5 15v17M17 5v16"/><path stroke="#ae91ff" d="M29 10v19M17 32v2"/></svg>Keyfall</div>
 <form><div class="field"><svg viewBox="0 0 24 24" style="width:23px;stroke:none"><rect y="4" width="24" height="16" rx="5" fill="#ff4255"/><path fill="white" d="M10 8l6 4-6 4z"/></svg><input id="url" type="url" placeholder="Paste a YouTube link" aria-label="YouTube link" required></div><button class="primary" id="analyze">Analyze <i data-i="arrow"></i></button></form>
 <button id="upload"><i data-i="upload"></i>Upload audio</button><input type="file" accept="audio/*,video/mp4" hidden id="file"></header>
 <main><div id="status" role="status"></div>
+<div id="fallback" hidden>
+<a id="sourceVideo" target="_blank" rel="noopener noreferrer">Open YouTube</a>
+<span id="instructions"> · On desktop Chrome, select the YouTube tab and enable tab audio. Play the passage, then stop. Only audio is recorded. Review it before sending to Keyfall for analysis. Use recordings you have permission to share.</span>
+<br><button id="capture">Record tab audio</button><button id="discard">Cancel</button>
+<audio id="review" controls hidden></audio>
+</div>
 <div class="tools">
 <label>Library <select id="library"></select></label>
 <label>Split at <select id="split" title="Changing the split enables both hands"></select></label>
@@ -196,16 +206,87 @@ if(enabled(p)&&s>=t-.15&&s<(B??duration))tone(p,d/rate,Math.max(0,(s-t)/rate))
 draw()}
 requestAnimationFrame(tick)}
 tick()
+let recording, stream, clip, timer
+function clearClip(){
+  clearInterval(timer)
+  if(recording) recording.onstop=null
+  stream?.getTracks().forEach(track=>track.stop())
+  stream=recording=clip=null
+  URL.revokeObjectURL($('review').src)
+  $('review').pause()
+  $('review').removeAttribute('src')
+  $('review').hidden=$('fallback').hidden=true
+  $('capture').textContent='Record tab audio'
+  $('analyze').disabled=$('upload').disabled=library.disabled=false
+}
+$('discard').onclick=()=>{clearClip();$('status').textContent=''}
+$('capture').onclick=async()=>{
+  if(clip) return analyze(clip)
+  if(recording){if(recording.state==='recording')recording.stop();return}
+  setPlay(false)
+  $('analyze').disabled=$('upload').disabled=library.disabled=$('capture').disabled=true
+  try{
+    const media=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true,systemAudio:'exclude'})
+    const audio=media.getAudioTracks()[0]
+    const isTab=media.getVideoTracks()[0]?.getSettings().displaySurface==='browser'
+    media.getVideoTracks().forEach(track=>track.stop())
+    if(!isTab||!audio||$('fallback').hidden){
+      media.getTracks().forEach(track=>track.stop())
+      throw Error('Select a browser tab with Share tab audio enabled.')
+    }
+    stream=media
+    const chunks=[]
+    const recorder=new MediaRecorder(new MediaStream([audio]),{mimeType:'audio/webm;codecs=opus'})
+    recording=recorder
+    recorder.ondataavailable=e=>chunks.push(e.data)
+    recorder.onstop=()=>{
+      clearInterval(timer)
+      media.getTracks().forEach(track=>track.stop())
+      recording=null
+      clip=new File(chunks,'YouTube practice.webm',{type:'audio/webm'})
+      $('review').src=URL.createObjectURL(clip)
+      $('review').hidden=false
+      $('capture').textContent='Send audio for analysis'
+      $('status').textContent='Preview your clip or cancel to discard it.'
+    }
+    recorder.start(1000)
+    $('status').textContent='Recording tab audio locally. Stop after the passage you want to practice.'
+    const startTime=Date.now()
+    function update(){
+      const seconds=(Date.now()-startTime)/1000
+      $('capture').textContent='Stop · '+fmt(seconds)
+      if(seconds>=599&&recorder.state==='recording')recorder.stop()
+    }
+    update()
+    timer=setInterval(update,500)
+  }catch(e){
+    clearClip()
+    $('status').textContent='Recording unavailable. Choose the YouTube tab with audio enabled in desktop Chrome, or upload an audio file.'
+  }finally{$('capture').disabled=false}
+}
 async function analyze(file){
+clearClip()
 setPlay(false)
 library.disabled=true
 $('analyze').disabled=$('upload').disabled=true
 $('status').textContent='Analyzing audio… The first request may take a minute. Temporary recordings are deleted after processing.'
 try{
-let r=await fetch('/analyze',{method:'POST',headers:{'X-Keyfall':'1','Content-Type':file?'application/octet-stream':'application/json'},body:file||JSON.stringify({url:$('url').value})})
+const link=$('url').value
+let r=await fetch('/analyze',{method:'POST',headers:{'X-Keyfall':'1','Content-Type':file?'application/octet-stream':'application/json'},body:file||JSON.stringify({url:link})})
 if(!r.headers.get("Content-Type")?.includes("application/json"))throw Error("Analysis server is waking up or unavailable. Please retry in a minute.")
 let data=await r.json()
-if(!r.ok)throw Error(data.error)
+if(!r.ok){
+  if(!file && r.status===400 && navigator.mediaDevices?.getDisplayMedia &&
+     window.MediaRecorder?.isTypeSupported('audio/webm;codecs=opus')){
+    const url=new URL(link)
+    const id=url.hostname==='youtu.be'?url.pathname.slice(1):url.searchParams.get('v')||url.pathname.split('/').pop()
+    if(/^[a-zA-Z0-9_-]{11}$/.test(id) && /^(www[.]|music[.]|m[.])?(youtube[.]com|youtu[.]be)$/.test(url.hostname)){
+      $('sourceVideo').href='https://www.youtube.com/watch?v='+id
+      $('fallback').hidden=false
+    }
+  }
+  throw Error(data.error)
+}
 data.title=data.title||file?.name||'YouTube recording'
 const id='session'+scores.size
 register(id,data.title,data)
