@@ -1,0 +1,149 @@
+import os, time, json, re, subprocess, tempfile, threading, sys, zipfile
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, parse_qs
+import numpy as np
+import onnxruntime as ort
+import imageio_ffmpeg
+
+root = Path(__file__).resolve().parent
+cloud = 'PORT' in os.environ
+recent = []
+options = ort.SessionOptions()
+options.intra_op_num_threads = 1
+options.inter_op_num_threads = 1
+with zipfile.ZipFile(next((root/'.venv').glob('basic_pitch*.whl'))) as wheel:
+    model = ort.InferenceSession(wheel.read(next(n for n in wheel.namelist() if n.endswith('.onnx'))), sess_options=options, providers=['CPUExecutionProvider'])
+lock = threading.Lock()
+
+def video_id(link):
+    u = urlsplit(link.strip())
+    parts = u.path.strip('/').split('/')
+    key = ''
+    if u.hostname == 'youtu.be':
+        key = parts[0]
+    elif u.hostname in ('youtube.com','www.youtube.com','music.youtube.com','m.youtube.com'):
+        if u.path == '/watch':
+            key = parse_qs(u.query).get('v',[''])[0]
+        elif len(parts)==2 and parts[0] in ('shorts','embed','live'):
+            key = parts[1]
+    if not re.fullmatch('[a-zA-Z0-9_-]{11}',key):
+        raise ValueError('Paste a YouTube video link.')
+    return key
+
+def fetch(link, folder):
+    url = 'https://www.youtube.com/watch?v='+video_id(link)
+    cmd = [sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--js-runtimes',
+           'node:'+str(root/'.venv/bin/node'),'--match-filter','!is_live & duration <= 600',
+           '--max-filesize','100M','--no-cache-dir','--no-progress','--no-simulate',
+           '--print','after_move:%(title)j','-f','bestaudio/best','-o','audio.%(ext)s',url]
+    p = subprocess.run(cmd,cwd=folder,capture_output=True,timeout=120)
+    if p.returncode or not p.stdout.strip():
+        raise ValueError('Couldn’t read this video. Try a public clip under 10 minutes or upload audio.')
+    return next(Path(folder).glob('audio.*')),json.loads(p.stdout.strip().splitlines()[-1])
+
+def analyze(path):
+    p = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-protocol_whitelist','file',
+        '-format_whitelist','wav,mp3,flac,ogg,mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,aac,aiff',
+        '-threads','1','-i',str(path),'-t','601','-ac','1','-ar','22050','-f','f32le',str(path.parent/'decoded.raw')],capture_output=True,timeout=60)
+    raw=path.parent/'decoded.raw'
+    if p.returncode or not raw.exists() or not raw.stat().st_size:
+        raise ValueError('Cannot decode this recording.')
+    audio = np.memmap(raw,dtype=np.float32,mode='r')
+    duration = len(audio)/22050
+    if p.returncode or duration<.15 or duration>600:
+        raise ValueError('Choose a valid audio file up to 10 minutes long.')
+    # Two-second windows with 15 frames of context on either side.
+
+    chunks = []
+    for i in range(0,len(audio),142*256):
+        left=i-15*256
+        window=np.zeros(43844,dtype=np.float32)
+        chunk=audio[max(0,left):left+43844]
+        offset=max(0,-left)
+        window[offset:offset+len(chunk)]=chunk
+        out = model.run(['StatefulPartitionedCall:1','StatefulPartitionedCall:2'],{model.get_inputs()[0].name:window[None,:,None]})
+        chunks.append([a[0,15:-15].copy() for a in out if a.shape[-1]==88])
+    frames,onsets = np.concatenate(chunks,axis=1)
+    notes=[]
+    for k,f in enumerate(frames.T):
+        o=onsets[:,k]
+        peaks=np.where((o>.65)&(o>=np.roll(o,1))&(o>np.roll(o,-1)))[0]
+        for start,limit in zip(peaks,[*peaks[1:],len(f)]):
+            end=start
+            while end<limit and (end<start+3 or f[end]>.29):
+                end+=1
+            if end-start>=7 and start*256/22050<duration:
+                notes.append([int(k+21),round(start*256/22050,3),round((end-start)*256/22050,3)])
+    if not notes:
+        raise ValueError('No clear pitches found. Try a solo piano recording.')
+    return sorted(notes,key=lambda n:n[1]),duration
+
+class Handler(BaseHTTPRequestHandler):
+    def reply(self,data,status=200,kind='application/json'):
+        body = json.dumps(data).encode() if kind=='application/json' else data
+        self.send_response(status)
+        self.send_header('Content-Type',kind)
+        self.send_header('Content-Length',str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path=='/health':
+            self.reply({'ok':True})
+        elif self.path=='/flower-dance.json':
+            self.reply(json.loads((root/'flower-dance.json').read_text()))
+        elif self.path=='/practice.js':
+            self.reply((root/'practice.js').read_bytes(),kind='text/javascript; charset=utf-8')
+        elif self.path=='/':
+            self.reply((root/'index.html').read_bytes(),kind='text/html; charset=utf-8')
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        if self.path!='/analyze' or (not cloud and self.headers.get('Host') not in ('localhost:8765','127.0.0.1:8765')) or self.headers.get('X-Keyfall')!='1':
+            return self.send_error(403)
+        if not lock.acquire(False):
+            return self.reply({'error':'An analysis is already running.'},409)
+        try:
+            self.connection.settimeout(45)
+            if cloud:
+                now=time.monotonic()
+                recent[:]=[stamp for stamp in recent if stamp>now-600]
+                if len(recent)>=12:
+                    return self.reply({'error':'Analysis limit reached. Try again in a few minutes.'},429)
+                recent.append(now)
+            size=int(self.headers.get('Content-Length',0))
+            if not 0<size<=100*1024**2:
+                raise ValueError('Choose a file under 100 MB.')
+            with tempfile.TemporaryDirectory() as folder:
+                if self.headers.get('Content-Type')=='application/json':
+                    if size>8192:
+                        raise ValueError('Link too long.')
+                    link=json.loads(self.rfile.read(size))['url']
+                    if video_id(link)=='3wh2SbSEmh0':
+                        return self.reply(json.loads((root/'flower-dance.json').read_text()))
+                    path,title=fetch(link,folder)
+                else:
+                    path=Path(folder)/'upload'
+                    with path.open('wb') as out:
+                        while size:
+                            chunk=self.rfile.read(min(size,262144))
+                            if not chunk:
+                                raise ValueError('Incomplete upload.')
+                            out.write(chunk)
+                            size-=len(chunk)
+                    title=''
+                notes,duration=analyze(path)
+                self.reply(dict(notes=notes,duration=duration,title=title))
+        except ValueError as e:
+            self.reply({'error':str(e)},400)
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            self.reply({'error':'Analysis failed. Try a shorter recording.'},500)
+        finally:
+            lock.release()
+
+if __name__=='__main__':
+    ThreadingHTTPServer(('0.0.0.0' if cloud else '127.0.0.1',int(os.getenv('PORT','8765'))),Handler).serve_forever()
