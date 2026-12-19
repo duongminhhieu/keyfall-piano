@@ -25,3 +25,9 @@ Open http://127.0.0.1:8765/ in a browser. For browser regression tests, install 
 Deploy render.yaml as a Render Blueprint from the private repository. The single Free Docker web service serves the whole app. Check /health, upload a small WAV, and test a public YouTube link other than Flower Dance (cached). YouTube may deny datacenter downloads. The server allows one analysis at a time and 12 attempts per 10 minutes across the group. Uploaded recordings go to the server for temporary processing. Do not deploy private recordings as library assets.
 
 Optional Cloudflare Pages front end: connect the same repo, set build command to sh build-pages.sh, output directory dist, and KEYFALL_API to the HTTPS origin assigned by Render. The Pages function forwards POST /analyze. No secrets go in the static files. Rebuild Pages after changing the origin.
+
+## When YouTube requires verification
+
+Render cannot always fetch a video. The site has precomputed note data for 3wh2SbSEmh0 and Myx39SJ5uQs, with no audio files. For new videos, start the local app on the Mac and select Analyze on this Mac after a failed import. Only the deployed Keyfall origin can use the browser bridge at 127.0.0.1:8765/local-video. The local app processes the URL on your Mac and returns the notes to the browser. If the browser denies local access, open the local app directly.
+
+For Chrome tab capture, select the YouTube tab with audio and play at normal speed. Audio is downmixed to mono 48 kHz PCM, with a single gain adjustment before preview. Only the reviewed WAV is sent when you click Send audio for analysis. Cancel discards it.

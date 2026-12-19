@@ -29,10 +29,13 @@ canvas{height:40dvh}.row{gap:8px}
 <button id="upload"><i data-i="upload"></i>Upload audio</button><input type="file" accept="audio/*,video/mp4" hidden id="file"></header>
 <main><div id="status" role="status"></div>
 <div id="fallback" hidden>
+<div id="bridge" hidden>Running Keyfall on this Mac? Start Keyfall.command, then allow local network access when prompted.
+<button id="localRun">Analyze on this Mac</button></div>
+<div id="captureBox">
 <a id="sourceVideo" target="_blank" rel="noopener noreferrer">Open YouTube</a>
-<span id="instructions"> · On desktop Chrome, select the YouTube tab and enable tab audio. Play the passage, then stop. Only audio is recorded. Review it before sending to Keyfall for analysis. Use recordings you have permission to share.</span>
+<span id="instructions"> · In desktop Chrome, pause the video at the start. Select the YouTube tab and enable tab audio. Play at 1×, with high volume and no ads. Stop after the passage. Review the WAV before sending it to Keyfall. Use recordings you have permission to share.</span>
 <br><button id="capture">Record tab audio</button><button id="discard">Cancel</button>
-<audio id="review" controls hidden></audio>
+<audio id="review" controls hidden></audio></div>
 </div>
 <div class="tools">
 <label>Library <select id="library"></select></label>
@@ -206,65 +209,138 @@ if(enabled(p)&&s>=t-.15&&s<(B??duration))tone(p,d/rate,Math.max(0,(s-t)/rate))
 draw()}
 requestAnimationFrame(tick)}
 tick()
-let recording, stream, clip, timer
+// Worklet runs on the audio thread even while the YouTube tab has focus.
+const processorSource=`
+class PianoPCM extends AudioWorkletProcessor {
+  constructor(){
+    super()
+    this.buffer=new Int16Array(4096)
+    this.used=0
+    this.port.onmessage=()=>{this.flush();this.port.postMessage(null)}
+  }
+  flush(){
+    if(this.used)this.port.postMessage(this.buffer.slice(0,this.used))
+    this.used=0
+  }
+  process([channels]){
+    if(!channels.length)return true
+    for(let i=0;i<channels[0].length;i++){
+      let v=0
+      for(const ch of channels)v+=ch[i]
+      this.buffer[this.used++]=Math.round(32767*Math.max(-1,Math.min(1,v/channels.length)))
+      if(this.used===this.buffer.length)this.flush()
+    }
+    return true
+  }
+}
+registerProcessor('piano-pcm',PianoPCM)`
+function wavFile(blocks,count,hz,peak){
+  const header=new DataView(new ArrayBuffer(44))
+  function tag(offset,s){for(let i=0;i<s.length;i++)header.setUint8(offset+i,s.charCodeAt(i))}
+  tag(0,'RIFF');tag(8,'WAVEfmt ');tag(36,'data')
+  for(const [i,n] of [[4,36+2*count],[16,16],[24,hz],[28,hz*2],[40,count*2]])header.setUint32(i,n,true)
+  for(const [i,n] of [[20,1],[22,1],[32,2],[34,16]])header.setUint16(i,n,true)
+  // One gain for the whole passage keeps dynamics intact.
+  const gain=Math.min(16,30000/peak)
+  if(gain>1)for(const block of blocks)for(let i=0;i<block.length;i++)block[i]=Math.round(block[i]*gain)
+  return new File([header.buffer,...blocks],'YouTube practice.wav',{type:'audio/wav'})
+}
+let recording,clip
+function showOptions(){
+  $('bridge').hidden=location.origin!=='https://keyfall-piano.onrender.com'
+  $('captureBox').hidden=!(navigator.mediaDevices?.getDisplayMedia && window.AudioWorkletNode)
+  $('fallback').hidden=$('bridge').hidden && $('captureBox').hidden
+}
+function release(r){
+  if(!r)return
+  r.media?.getTracks().forEach(track=>track.stop())
+  r.node?.disconnect()
+  r.context?.close()
+  recording=null
+}
 function clearClip(){
-  clearInterval(timer)
-  if(recording) recording.onstop=null
-  stream?.getTracks().forEach(track=>track.stop())
-  stream=recording=clip=null
+  release(recording)
+  clip=null
   URL.revokeObjectURL($('review').src)
   $('review').pause()
   $('review').removeAttribute('src')
   $('review').hidden=$('fallback').hidden=true
   $('capture').textContent='Record tab audio'
-  $('analyze').disabled=$('upload').disabled=library.disabled=false
+  $('analyze').disabled=$('upload').disabled=library.disabled=$('localRun').disabled=false
 }
+$('localRun').onclick=()=>analyze(null,true)
 $('discard').onclick=()=>{clearClip();$('status').textContent=''}
 $('capture').onclick=async()=>{
-  if(clip) return analyze(clip)
-  if(recording){if(recording.state==='recording')recording.stop();return}
+  if(clip)return analyze(clip)
+  if(recording)return recording.stop?.()
   setPlay(false)
-  $('analyze').disabled=$('upload').disabled=library.disabled=$('capture').disabled=true
+  $('analyze').disabled=$('upload').disabled=library.disabled=$('localRun').disabled=$('capture').disabled=true
+  const r=recording={}
   try{
-    const media=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true,systemAudio:'exclude'})
+    const media=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{
+      echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false
+    },systemAudio:'exclude',preferCurrentTab:false})
+    if(recording!==r){media.getTracks().forEach(track=>track.stop());return}
+    r.media=media
     const audio=media.getAudioTracks()[0]
-    const isTab=media.getVideoTracks()[0]?.getSettings().displaySurface==='browser'
+    if(!audio||media.getVideoTracks()[0]?.getSettings().displaySurface!=='browser')throw Error()
     media.getVideoTracks().forEach(track=>track.stop())
-    if(!isTab||!audio||$('fallback').hidden){
-      media.getTracks().forEach(track=>track.stop())
-      throw Error('Select a browser tab with Share tab audio enabled.')
+    const context=r.context=new AudioContext({sampleRate:48000})
+    await context.resume()
+    const moduleURL=URL.createObjectURL(new Blob([processorSource],{type:'text/javascript'}))
+    try{await context.audioWorklet.addModule(moduleURL)}finally{URL.revokeObjectURL(moduleURL)}
+    if(recording!==r)return
+    const node=r.node=new AudioWorkletNode(context,'piano-pcm')
+    const source=context.createMediaStreamSource(new MediaStream([audio]))
+    const blocks=[],hz=context.sampleRate
+    let count=0,peak=0,last=-1,stopping=false
+    r.stop=()=>{
+      if(stopping||recording!==r)return
+      stopping=true
+      source.disconnect()
+      node.port.postMessage('finish')
     }
-    stream=media
-    const chunks=[]
-    const recorder=new MediaRecorder(new MediaStream([audio]),{mimeType:'audio/webm;codecs=opus'})
-    recording=recorder
-    recorder.ondataavailable=e=>chunks.push(e.data)
-    recorder.onstop=()=>{
-      clearInterval(timer)
-      media.getTracks().forEach(track=>track.stop())
-      recording=null
-      clip=new File(chunks,'YouTube practice.webm',{type:'audio/webm'})
-      $('review').src=URL.createObjectURL(clip)
-      $('review').hidden=false
-      $('capture').textContent='Send audio for analysis'
-      $('status').textContent='Preview your clip or cancel to discard it.'
+    audio.onended=r.stop
+    node.port.onmessage=({data})=>{
+      if(recording!==r)return
+      if(data===null){
+        release(r)
+        if(count<hz*.3 || peak<40){
+          clearClip()
+          showOptions()
+          $('status').textContent='No usable audio. Turn up YouTube, enable Share tab audio and retry.'
+          return
+        }
+        clip=wavFile(blocks,count,hz,peak)
+        $('review').src=URL.createObjectURL(clip)
+        $('review').hidden=false
+        $('capture').textContent='Send audio for analysis'
+        $('status').textContent='WAV · 48 kHz · '+fmt(count/hz)+' · Preview before sending.'
+        return
+      }
+      if(count>=599*hz)return
+      blocks.push(data)
+      count+=data.length
+      let level=0
+      for(const v of data)level=Math.max(level,Math.abs(v))
+      peak=Math.max(peak,level)
+      if(Math.floor(count/hz*4)!==last){
+        last=Math.floor(count/hz*4)
+        $('capture').textContent='Stop · '+fmt(count/hz)
+        $('status').textContent='Recording WAV · '+(level<40?'Quiet — check tab audio':Math.round(20*Math.log10(level/32768))+' dBFS')
+      }
+      if(count>=599*hz)r.stop()
     }
-    recorder.start(1000)
-    $('status').textContent='Recording tab audio locally. Stop after the passage you want to practice.'
-    const startTime=Date.now()
-    function update(){
-      const seconds=(Date.now()-startTime)/1000
-      $('capture').textContent='Stop · '+fmt(seconds)
-      if(seconds>=599&&recorder.state==='recording')recorder.stop()
-    }
-    update()
-    timer=setInterval(update,500)
+    source.connect(node).connect(context.destination)
   }catch(e){
-    clearClip()
-    $('status').textContent='Recording unavailable. Choose the YouTube tab with audio enabled in desktop Chrome, or upload an audio file.'
+    if(recording===r){
+      clearClip()
+      showOptions()
+      $('status').textContent='Choose a browser tab with Share tab audio enabled in desktop Chrome.'
+    }
   }finally{$('capture').disabled=false}
 }
-async function analyze(file){
+async function analyze(file,local=false){
 clearClip()
 setPlay(false)
 library.disabled=true
@@ -272,17 +348,16 @@ $('analyze').disabled=$('upload').disabled=true
 $('status').textContent='Analyzing audio… The first request may take a minute. Temporary recordings are deleted after processing.'
 try{
 const link=$('url').value
-let r=await fetch('/analyze',{method:'POST',headers:{'X-Keyfall':'1','Content-Type':file?'application/octet-stream':'application/json'},body:file||JSON.stringify({url:link})})
+let r=await fetch(local?'http://127.0.0.1:8765/local-video':'/analyze',{method:'POST',headers:{'X-Keyfall':'1','Content-Type':file?'application/octet-stream':'application/json'},body:file||JSON.stringify({url:link})})
 if(!r.headers.get("Content-Type")?.includes("application/json"))throw Error("Analysis server is waking up or unavailable. Please retry in a minute.")
 let data=await r.json()
 if(!r.ok){
-  if(!file && r.status===400 && navigator.mediaDevices?.getDisplayMedia &&
-     window.MediaRecorder?.isTypeSupported('audio/webm;codecs=opus')){
+  if(!file && [400,429,500].includes(r.status)){
     const url=new URL(link)
     const id=url.hostname==='youtu.be'?url.pathname.slice(1):url.searchParams.get('v')||url.pathname.split('/').pop()
     if(/^[a-zA-Z0-9_-]{11}$/.test(id) && /^(www[.]|music[.]|m[.])?(youtube[.]com|youtu[.]be)$/.test(url.hostname)){
       $('sourceVideo').href='https://www.youtube.com/watch?v='+id
-      $('fallback').hidden=false
+      showOptions()
     }
   }
   throw Error(data.error)
@@ -291,7 +366,12 @@ data.title=data.title||file?.name||'YouTube recording'
 const id='session'+scores.size
 register(id,data.title,data)
 choose(id)
-}catch(e){$('status').textContent=e.message}
+}catch(e){
+  if(local && e instanceof TypeError){
+    $('fallback').hidden=false
+    $('status').textContent='Cannot connect to Keyfall. Start the updated local app and allow local network access, or use WAV recording.'
+  }else $('status').textContent=e.message
+}
 finally{library.disabled=false;$('analyze').disabled=$('upload').disabled=false}
 }
 document.querySelector('form').onsubmit=e=>{e.preventDefault();analyze()}

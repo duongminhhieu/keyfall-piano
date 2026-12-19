@@ -8,6 +8,8 @@ import imageio_ffmpeg
 
 root = Path(__file__).resolve().parent
 cloud = 'PORT' in os.environ
+public_origin = 'https://keyfall-piano.onrender.com'
+saved = {'3wh2SbSEmh0':'flower-dance.json','Myx39SJ5uQs':'alice-piano.json'}
 recent = []
 options = ort.SessionOptions()
 options.intra_op_num_threads = 1
@@ -87,9 +89,26 @@ def analyze(path):
     return sorted(notes,key=lambda n:n[1]),duration
 
 class Handler(BaseHTTPRequestHandler):
+    def local_bridge(self):
+        return (not cloud and self.path=='/local-video'
+                and self.headers.get('Origin')==public_origin
+                and self.headers.get('Host')=='127.0.0.1:8765')
+
+    def do_OPTIONS(self):
+        if not self.local_bridge():
+            return self.send_error(403)
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Origin',public_origin)
+        self.send_header('Access-Control-Allow-Methods','POST')
+        self.send_header('Access-Control-Allow-Headers','Content-Type, X-Keyfall')
+        self.send_header('Access-Control-Allow-Private-Network','true')
+        self.end_headers()
+
     def reply(self,data,status=200,kind='application/json'):
         body = json.dumps(data).encode() if kind=='application/json' else data
         self.send_response(status)
+        if self.local_bridge():
+            self.send_header('Access-Control-Allow-Origin',public_origin)
         self.send_header('Content-Type',kind)
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
@@ -108,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
-        if self.path!='/analyze' or (not cloud and self.headers.get('Host') not in ('localhost:8765','127.0.0.1:8765')) or self.headers.get('X-Keyfall')!='1':
+        if (self.path!='/analyze' and not (self.local_bridge() and self.headers.get('Content-Type')=='application/json')) or (not cloud and self.headers.get('Host') not in ('localhost:8765','127.0.0.1:8765')) or self.headers.get('X-Keyfall')!='1':
             return self.send_error(403)
         if not lock.acquire(False):
             return self.reply({'error':'An analysis is already running.'},409)
@@ -128,8 +147,9 @@ class Handler(BaseHTTPRequestHandler):
                     if size>8192:
                         raise ValueError('Link too long.')
                     link=json.loads(self.rfile.read(size))['url']
-                    if video_id(link)=='3wh2SbSEmh0':
-                        return self.reply(json.loads((root/'flower-dance.json').read_text()))
+                    key=video_id(link)
+                    if key in saved and not self.local_bridge():
+                        return self.reply(json.loads((root/saved[key]).read_text()))
                     path,title=fetch(link,folder)
                 else:
                     path=Path(folder)/'upload'
