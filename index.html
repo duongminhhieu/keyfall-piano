@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Keyfall • Piano practice</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Keyfall • Piano practice</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0c0d13;color:#f6f5ff;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;--a:#ae91ff;--b:#54dfcf}main,header{width:min(94%,1480px);margin:auto}header,.row,form,button,.brand,.controls,.time,.group{display:flex;align-items:center;gap:12px}header,.row,.controls{justify-content:space-between}header{height:90px;border-bottom:1px solid #252630}.brand{font-size:25px;font-weight:750;letter-spacing:-1px}.brand svg{width:34px;height:40px}form{flex:1;max-width:740px}input,button,select{font:inherit;color:inherit}button,select,.field{background:#1b1c26;border:1px solid #323340;border-radius:10px;height:42px;padding:0 15px;font-weight:500;white-space:nowrap}button,select{cursor:pointer;justify-content:center;gap:8px}button:hover,select:hover{filter:brightness(1.25);background-color:#282937}button:disabled{opacity:.6;cursor:wait}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}.field{flex:1;display:flex;align-items:center;gap:10px;background:#15161e;min-width:0}.field:focus-within{border-color:var(--a)}input[type=url]{background:none;border:none;outline:none;width:100%;min-width:0}input::placeholder{color:#9596a6}.primary,.primary:hover{background:var(--a);color:#151025;font-weight:650;border:none}.row{margin:28px 0 20px}.song{min-width:0}h1{font-size:23px;letter-spacing:-.6px;margin:0 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}small{color:#999bac;font-size:13px}.group{gap:9px}.chip{height:34px;font-size:13px;border-radius:20px;padding:0 13px;background:transparent;color:#b6b6c2}.chip:before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}.chip[aria-pressed=true]{color:var(--c);border-color:color-mix(in srgb,var(--c) 28%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent)}.icon{width:40px;padding:0;background:transparent;border-color:transparent;color:#c4c5d3}.active{color:var(--a);background:#292338}.panel{background:#151620;border:1px solid #303140;border-radius:17px;overflow:hidden;box-shadow:0 14px 40px #0003}canvas{display:block;width:100%;height:clamp(320px,calc(100dvh - 355px),850px);touch-action:none}.time{padding:21px 24px 0;font-variant-numeric:tabular-nums;font-size:13px;color:#b9bace}input[type=range]{accent-color:var(--a);cursor:pointer;min-width:0;height:5px}#seek{flex:1}.controls{padding:14px 22px 21px;display:grid;grid-template-columns:1fr auto 1fr}.controls>.group:last-child{justify-content:end}#play{width:54px;height:54px;border-radius:50%}#play svg{width:23px;height:23px}#volume{width:85px}select{height:36px;padding:0 9px}footer{text-align:center;color:#9596a7;font-size:12px;margin:18px auto}kbd{font:inherit;color:#cbcbd6;background:#1a1b24;border:1px solid #30313c;border-radius:5px;padding:3px 7px;margin:0 5px}#status{color:#ffcda5;margin-top:15px}#status:empty{display:none}#loop{height:36px}.hidden{display:none!important}
 @media(max-width:760px){header{height:auto;flex-wrap:wrap;padding:13px 0}form{flex-basis:100%;order:3;gap:6px}.row{flex-wrap:wrap;margin:16px 0}.controls{display:flex;flex-wrap:wrap;padding:12px;gap:6px}.controls>.group:nth-child(2){order:-1;width:100%;justify-content:center}.time{padding:16px 12px 0}.group{gap:4px}#volume{width:57px}footer{display:none}canvas{height:45dvh}.brand{font-size:22px}#loop{padding:0 8px}.chip{font-size:12px}h1{font-size:19px}}
@@ -23,33 +23,94 @@ canvas{height:40dvh}.row{gap:8px}
 #fallback{padding:14px;background:#1b1c26;border-radius:10px;margin:12px 0;line-height:1.5}
 #fallback a{color:var(--b)}
 #fallback button{display:inline-flex;margin:8px 8px 0 0;border-color:#55586d}
+#fallback [hidden],#fallback[hidden]{display:none}
+#embed{max-width:520px;margin:0 auto 12px}
+#embed iframe{width:100%;aspect-ratio:16/9;height:auto;min-height:200px;border:0}
+#review{display:block;margin:10px 0;max-width:100%}
+#chord{display:grid;width:100%;grid-template-columns:1fr 1fr;letter-spacing:.3px;white-space:pre;font-weight:600;background:#191a25;min-height:34px;align-items:center;color:var(--b);padding:6px 16px;gap:14px;overflow:hidden}
+#chord div{overflow:auto}
+#rightKeys{text-align:right;color:var(--a)}
+#pedalRow{display:flex;align-items:center;gap:18px;padding:10px 20px;background:#1a1b26;border-bottom:1px solid #ffffff0a;--gold:#ffd180}
+#pedal{height:32px;font-size:13px;min-width:141px;padding:0 10px;color:#cccdd9;background:#20212c}
+#pedal.down{background:#413528;color:var(--gold);border-color:#856942}
+#pedalAction{font-weight:700}
+#pedalTimeline{position:relative;flex:1;height:15px;background:repeating-linear-gradient(90deg,#30313d 0 1px,#10121a 1px 20%);border-radius:4px}
+#pedalTimeline:after{content:'';position:absolute;left:0;top:-4px;height:23px;width:2px;background:white;box-shadow:0 0 8px #ffffff80}
+#sustain{height:100%;overflow:hidden;border-radius:4px;position:relative}
+#sustain i{position:absolute;top:2px;bottom:2px;border-radius:3px;background:#ffcb79a6;box-shadow:inset 0 0 0 1px #ffd18055}
+#sustain i.now{background:var(--gold)}
+#pedalNext{font-size:13px;font-variant-numeric:tabular-nums;min-width:145px;text-align:right;color:#dbdbe7}
+canvas{height:clamp(310px,calc(100dvh - 475px),850px)}
+.time{padding-top:15px}.controls{padding-top:10px;padding-bottom:12px}
+.row{margin:14px 0}.tools{margin-top:16px;gap:8px}
+#library{max-width:min(36vw,260px)}
+#editor{color:inherit;background:#171923;border:1px solid #404355;border-radius:16px;padding:22px;max-width:min(420px,95vw)}
+#editor::backdrop{background:#0009}
+#editor form{display:grid;gap:14px}
+#editor h2,#editor p{margin:0}
+#editor p{color:#aaaabe;line-height:1.5}
+#editKeys{display:grid;gap:5px;max-height:38vh;overflow:auto}
+#editKeys button{height:34px}
+#editKeys select{flex:1}
+@media(max-width:980px){header{flex-wrap:wrap;height:auto;padding:12px 0}header form{order:3;flex-basis:100%;max-width:none}#library{max-width:32vw}}
+@media(max-width:760px){
+#pedalRow{padding:8px;gap:8px}#pedalNext{min-width:92px;font-size:11px}#pedal{font-size:11px;min-width:100px;padding:4px}#pedal svg{display:none}
+#chord{font-size:11px;gap:4px;padding:6px;min-height:30px;margin:0}
+canvas{height:38dvh}.tools label{font-size:12px}.tools label:first-child{width:100%}#library{max-width:none;width:50%;flex:1}
+header form{display:grid;grid-template-columns:1fr auto}header .field{grid-column:1/-1}header .primary{height:36px}
+#provider{width:100%}#editor .group{flex-wrap:wrap}.tools button{padding:0 9px}
+.row>.group{flex-wrap:wrap;flex-shrink:1}#info{font-size:12px}
+}
+[hidden]{display:none!important}
+.ai{display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;color:#cec4ed}
+.ai input{accent-color:var(--a)}
+#aiNote{color:#d2c5ff;font-size:13px;margin-top:12px;line-height:1.5}
+#abortAI{float:right;height:30px;margin-top:6px}
+@media(max-width:1150px){header{flex-wrap:wrap;height:auto;padding:12px 0}header form{order:3;flex-basis:100%;max-width:none}}
+@media(max-width:450px){.ai{font-size:11px}#upload{font-size:12px;padding:0 8px}.brand{font-size:20px;gap:5px}.brand svg{width:25px}}
 </style>
 <header><div class="brand"><svg viewBox="0 0 36 40" stroke-width="7"><path stroke="#54dfcf" d="M5 15v17M17 5v16"/><path stroke="#ae91ff" d="M29 10v19M17 32v2"/></svg>Keyfall</div>
-<form><div class="field"><svg viewBox="0 0 24 24" style="width:23px;stroke:none"><rect y="4" width="24" height="16" rx="5" fill="#ff4255"/><path fill="white" d="M10 8l6 4-6 4z"/></svg><input id="url" type="url" placeholder="Paste a YouTube link" aria-label="YouTube link" required></div><button class="primary" id="analyze">Analyze <i data-i="arrow"></i></button></form>
-<button id="upload"><i data-i="upload"></i>Upload audio</button><input type="file" accept="audio/*,video/mp4" hidden id="file"></header>
-<main><div id="status" role="status"></div>
+<form><div class="field"><svg viewBox="0 0 24 24" style="width:23px;stroke:none"><rect y="4" width="24" height="16" rx="5" fill="#ff4255"/><path fill="white" d="M10 8l6 4-6 4z"/></svg><input id="url" type="url" placeholder="Dán link YouTube" aria-label="YouTube link" required></div><select id="provider" aria-label="Nơi xử lý video" title="Chọn nơi phân tích video mới">
+<option value="auto">Tự động</option><option value="mac">Máy Mac</option><option value="browser">Trình duyệt</option></select><button class="primary" id="analyze">Phân tích <i data-i="arrow"></i></button></form>
+<div class="group"><label class="ai"><input type="checkbox" id="ai"> Piano AI</label><button id="upload"><i data-i="upload"></i>Tải âm thanh</button></div><input type="file" accept="audio/*,video/mp4" hidden id="file"></header>
+<main><div hidden id="aiNote">Piano AI cho tệp và bản ghi · Tải khoảng 165 MB lần đầu, chạy trên thiết bị, có thể lâu hơn thời lượng bài hát. Bỏ chọn để phân tích nhanh trên máy chủ.</div><button id="abortAI" hidden>Dừng phân tích</button><div id="status" role="status"></div>
 <div id="fallback" hidden>
-<div id="bridge" hidden>Running Keyfall on this Mac? Start Keyfall.command, then allow local network access when prompted.
-<button id="localRun">Analyze on this Mac</button></div>
+<div id="bridge" hidden>Đã mở Keyfall trên Mac? <button id="localRun">Phân tích bằng Mac</button> <a id="localLink" target="_blank" rel="noopener noreferrer">Mở bản cục bộ ↗</a></div>
 <div id="captureBox">
-<a id="sourceVideo" target="_blank" rel="noopener noreferrer">Open YouTube</a>
-<span id="instructions"> · In desktop Chrome, pause the video at the start. Select the YouTube tab and enable tab audio. Play at 1×, with high volume and no ads. Stop after the passage. Review the WAV before sending it to Keyfall. Use recordings you have permission to share.</span>
-<br><button id="capture">Record tab audio</button><button id="discard">Cancel</button>
+<div id="embed" hidden><div id="yt"></div></div>
+<span id="instructions">Chọn thẻ Keyfall, bật chia sẻ âm thanh rồi phát video ở tốc độ 1×. Chỉ ghi âm thanh bạn có quyền sử dụng.</span>
+<a id="sourceVideo" target="_blank" rel="noopener noreferrer">Mở YouTube ↗</a>
+<br><button id="watch">Mở video tại đây</button><button id="capture">Ghi âm thẻ</button><button id="discard">Hủy</button>
 <audio id="review" controls hidden></audio></div>
 </div>
 <div class="tools">
-<label>Library <select id="library"></select></label>
-<label>Split at <select id="split" title="Changing the split enables both hands"></select></label>
-<div class="group"><button id="prevNote" title="Previous chord (comma)">‹ Prev</button><button id="nextNote" title="Next chord (period)">Next chord ›</button></div>
+<label>Thư viện <select id="library"></select></label>
+<label>Bản tập <select id="level" title="Vừa tay: tối đa 4 phím trong một quãng tám. Dễ: tối đa 2 phím trong 9 bán âm. Đủ nốt AI: không giới hạn."><option value="normal">Vừa tay</option><option value="easy">Dễ · 2 nốt/tay</option><option value="full">Đủ nốt AI</option></select></label>
+<label>Phân tay <select id="split" title="Tự động theo câu nhạc hoặc chia cố định tại nốt đã chọn"><option value="0">Tự động</option></select></label>
+<div class="group"><button id="prevNote" title="Hợp âm trước (,)">‹ Trước</button><button id="nextNote" title="Hợp âm sau (.)">Tiếp ›</button><button id="edit">Sửa nốt</button></div>
 </div>
-<div class="row"><div class="song"><h1 id="title">Prelude in C Major</h1><small id="info">J. S. Bach &nbsp;·&nbsp; Demo excerpt</small> <span id="chord"></span></div>
-<div class="group"><button class="chip" style="--c:var(--b)" id="low" aria-pressed="true" title="Below middle C">Left hand</button><button class="chip" id="high" style="--c:var(--a)" aria-pressed="true" title="Middle C and above">Right hand</button><button class="icon active" id="labels" title="Toggle note names" aria-label="Toggle note names">Aa</button><button class="icon" id="full" title="Full screen" aria-label="Full screen"><i data-i="full"></i></button></div></div>
-<section class="panel"><canvas aria-label="Falling notes and playable piano keyboard"></canvas>
+<dialog id="editor"><form id="changes" method="dialog">
+<h2>Sửa nốt <span id="editTime"></span></h2>
+<p>Chỉnh nốt tại thời điểm gần nhất. Bản tập sẽ tự chia lại tay. Thay đổi chỉ áp dụng cho thẻ này.</p>
+<div id="editKeys"></div>
+<div class="group"><button type="button" id="addPitch">+ Thêm nốt</button><button id="undoAll" type="button">Khôi phục bài</button></div>
+<div class="group"><button type="button" id="cancelEdit">Hủy</button><button class="primary">Áp dụng</button></div>
+</form></dialog>
+<div class="row"><div class="song"><h1 id="title">Prelude in C Major</h1><small id="info">J. S. Bach &nbsp;·&nbsp; Demo excerpt</small></div>
+<div class="group"><button class="chip" style="--c:var(--b)" id="low" aria-pressed="true" title="Bật / tắt tay trái">Tay trái</button><button class="chip" id="high" style="--c:var(--a)" aria-pressed="true" title="Bật / tắt tay phải">Tay phải</button><button class="icon active" id="labels" title="Toggle note names" aria-label="Toggle note names">Aa</button><button class="icon" id="full" title="Full screen" aria-label="Full screen"><i data-i="full"></i></button></div></div>
+<section class="panel">
+<div id="chord"><div id="leftKeys"></div><div id="rightKeys"></div></div>
+<canvas aria-label="Falling notes and playable piano keyboard"></canvas>
+<div id="pedalRow">
+<button id="pedal" aria-pressed="true" title="Bật hoặc tắt hướng dẫn và tiếng ngân của pedal phải"><svg viewBox="0 0 24 24"><path d="M2 20h20M6 16l10-12q3-2 5 1l-8 11z"/></svg>Pedal <span id="pedalAction"></span></button>
+<div id="pedalTimeline"><div id="sustain"></div></div>
+<div id="pedalNext"></div>
+</div>
 <div class="time"><span id="elapsed">0:00</span><input type="range" id="seek" min="0" step=".01" value="0" aria-label="Position"><span id="duration"></span></div>
 <div class="controls"><div class="group"><button id="mute" class="icon" aria-label="Mute"><i data-i="sound"></i></button><input type="range" id="volume" min="0" max="1" step=".01" value=".65" aria-label="Volume"></div>
 <div class="group"><button class="icon" id="restart" aria-label="Restart" title="Restart"><i data-i="restart"></i></button><button class="icon" id="back" aria-label="Back five seconds"><i data-i="back"></i></button><button class="primary" id="play" aria-label="Play"></button><button class="icon" id="forward" aria-label="Forward five seconds"><i data-i="forward"></i></button><button class="icon" id="repeat" title="Repeat song" aria-label="Repeat song"><i data-i="repeat"></i></button></div>
-<div class="group"><button id="loop" title="Click to mark start, again for end, then to clear"><i data-i="loop"></i><span>Loop A–B</span></button><select id="speed" aria-label="Playback speed"></select></div></div></section>
-<footer><kbd>,</kbd><kbd>.</kbd> Step chords &emsp; <kbd>Space</kbd> Play / pause &emsp; <kbd>←</kbd><kbd>→</kbd> Seek 5s &emsp; <kbd>L</kbd> Set loop points</footer></main>
+<div class="group"><button id="loop" title="Click to mark start, again for end, then to clear"><i data-i="loop"></i><span>Lặp A–B</span></button><select id="speed" aria-label="Playback speed"></select></div></div></section>
+<footer><kbd>,</kbd><kbd>.</kbd> Đổi hợp âm &emsp; <kbd>Space</kbd> Phát / dừng &emsp; <kbd>←</kbd><kbd>→</kbd> Tua 5 giây &emsp; <kbd>L</kbd> Lặp đoạn</footer></main>
 <script>
 const $=id=>document.getElementById(id), paths={
 arrow:'M4 12h16m-7-7 7 7-7 7',upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
@@ -75,14 +136,15 @@ if(ctx){bus?.disconnect();bus=ctx.createGain();bus.connect(gain);last=ctx.curren
 cursor=notes.findIndex(n=>n[1]>=t-.001);if(cursor<0)cursor=notes.length
 if(playing&&ctx){
  for(let i=cursor-1;i>=0;i--){
- const [p,s,d]=notes[i]
- if(s+d>t+.04&&enabled(p))tone(p,(s+d-t)/rate)
+ const n=notes[i],end=n[1]+sounding(n)
+ if(end>t+.04&&enabled(n[3]))tone(n[0],(end-t)/rate,0,n[4])
  }
 }
 }
-function tone(p,len,delay=0){
+function tone(p,len,delay=0,velocity=66){
 const at=ctx.currentTime+delay
 for(let [h,v] of [[1,.16],[2,.05],[3,.026],[5,.012]]){
+v*=Math.min(1.12,velocity/76)
 let o=ctx.createOscillator(),g=ctx.createGain()
 o.frequency.value=440*2**((p-69)/12)*h
 g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v,at+.006)
@@ -98,7 +160,7 @@ reset();$('play').innerHTML=icon(v?'pause':'play');$('play').ariaLabel=v?'Pause'
 }
 $('play').onclick=()=>setPlay(!playing)
 $('seek').oninput=e=>seek(+e.target.value)
-$('speed').onchange=e=>{rate=+e.target.value;reset()}
+$('speed').onchange=e=>{rate=+e.target.value;e.target.blur();reset();draw()}
 $('restart').onclick=()=>seek(A??0)
 $('back').onclick=()=>seek(t-5)
 $('forward').onclick=()=>seek(t+5)
@@ -108,7 +170,7 @@ if(clear||B!==null)A=B=null
 else if(A===null||t<=A+.1)A=t
 else{B=t;seek(A)}
 $('loop').classList.toggle('active',A!==null)
-$('loop').lastChild.textContent=A===null?'Loop A–B':fmt(A)+' – '+(B===null?'Set B':fmt(B)+' ×')
+$('loop').lastChild.textContent=A===null?'Lặp A–B':fmt(A)+' – '+(B===null?'Chọn B':fmt(B)+' ×')
 }
 $('loop').onclick=()=>loop()
 let level=.65
@@ -120,9 +182,11 @@ for(let id of ['low','high'])$(id).onclick=()=>{const other=id==='low'?'high':'l
 $(id).ariaPressed=String($(id).ariaPressed!=='true')
 if($(id).ariaPressed==='false')$(other).ariaPressed='true'
 refreshHands()}
-const enabled=p=>$(p<+$('split').value?'low':'high').ariaPressed==='true'
+const enabled=hand=>$(hand===0?'low':'high').ariaPressed==='true'
+let pedals=[],pedalOn=true
+const sounding=n=>pedalOn?n[5]:n[2]
 document.onkeydown=e=>{
-if(e.target.matches('input[type=url],select')||e.metaKey||e.ctrlKey)return
+if($('editor').open||e.target.matches('input[type=url],select,audio')||e.metaKey||e.ctrlKey)return
 let id={Space:'play',ArrowLeft:'back',ArrowRight:'forward',KeyL:'loop',Comma:'prevNote',Period:'nextNote'}[e.code]
 if(id){e.preventDefault();$(id).click()}}
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d')
@@ -138,12 +202,12 @@ unit=W/count;draw()
 function rect(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
 function grad(y,h,...colors){let f=g.createLinearGradient(0,y,0,y+h);colors.forEach((c,i)=>f.addColorStop(i/(colors.length-1),c));return f}
 function label(s,x,y,size,color){g.fillStyle=color;g.font='600 '+size+'px Arial';g.textAlign='center';g.fillText(s,x,y)}
-const color=p=>p<+$('split').value?'#53e1d1':'#b393ff'
+const color=hand=>hand===0?'#53e1d1':'#b393ff'
 function draw(){
 $('elapsed').textContent=fmt(t);$('seek').value=t
-let px=line/5.1,lit=new Set()
-if(pressed)lit.add(pressed)
-if(preview)for(const p of preview)lit.add(p)
+let px=line/5.1,lit=new Map()
+if(pressed)lit.set(pressed,pressed<60?0:1)
+if(preview)for(const [p,h] of preview)lit.set(p,h)
 
 rect(0,0,W,H,0,grad(0,line,'#10111a','#191b2b'))
 for(let p=start;p<=end;p++)if(!black(p)){
@@ -155,28 +219,32 @@ if(p%12===0||p%12===5)rect(x,0,unit,line,0,'#ffffff03')
 for(let i=Math.ceil(t);i<t+5.1;i++){
 let y=line-(i-t)*px;rect(0,y,W,1,0,'#ffffff10')}
 g.save();g.beginPath();g.rect(0,0,W,line);g.clip()
-for(let [p,s,d] of notes){
+for(let [p,s,d,hand] of notes){
 if(s>t+5.1)break
-if(s+d<=t||!enabled(p))continue
-if(!preview&&s<=t)lit.add(p)
+if(s+d<=t||!enabled(hand))continue
+if(!preview&&s<=t)lit.set(p,hand)
 let x=keys[p]*unit,y=line-(s+d-t)*px,h=Math.max(4,d*px-3),w=unit*(black(p)?.58:.84)
-let c=color(p)
+let c=color(hand)
 g.shadowBlur=12;g.shadowColor=c+'44'
-rect(x-w/2,y,w,h,Math.min(6,w/4),grad(y,h,p<+$('split').value?'#2bbdab':'#9263eb',c))
+rect(x-w/2,y,w,h,Math.min(6,w/4),grad(y,h,hand===0?'#2bbdab':'#9263eb',c))
 g.shadowBlur=0
 rect(x-w/2+2,y+1,w-4,1,0,'#ffffff66')
 if(labels&&w>=12&&h>12)label(names[p%12],x,y+h-5,Math.min(13,w*.72),'#1c1832')
 }
-const visibleKeys=preview||lit
-const readout=visibleKeys.size?' · '+[...visibleKeys].sort((a,b)=>a-b).map(p=>names[p%12]+(Math.floor(p/12)-1)).join(' '):''
-if($('chord').textContent!==readout)$('chord').textContent=readout
+for(let hand=0;hand<=1;hand++){
+  const slot=$(hand?'rightKeys':'leftKeys')
+  const pitches=[...lit].filter(pair=>pair[1]===hand).map(pair=>pair[0]).sort((a,b)=>a-b)
+  const value=(hand?'Phải  ':'Trái  ')+(pitches.map(noteName).join('  ')||'—')
+  if(slot.textContent!==value)slot.textContent=value
+}
+drawPedal()
 g.restore()
 rect(0,0,W,36,0,grad(0,36,'#10111aaa','#10111a00'))
 g.shadowBlur=13;g.shadowColor='#af89ff';rect(0,line-2,W,2,0,'#b199ff');g.shadowBlur=0
 for(let b of [false,true])for(let p=start;p<=end;p++)if(black(p)===b){
 let w=b?unit*.61:unit-1.4,x=keys[p]*unit-w/2,h=(H-line)*(b?.62:1)
 rect(x,line,w,h,[0,0,4,4],b?'#05060c':'#a7a9bb')
-rect(x+(b?Math.min(2,w/4):0),line,w-(b?Math.min(4,w/2):0),h-5,[0,0,4,4],lit.has(p)?color(p):b?grad(line,h,'#0a0b11','#252638','#10111b'):grad(line,h,'#c6cada','#f9faff','#eef0fa'))
+rect(x+(b?Math.min(2,w/4):0),line,w-(b?Math.min(4,w/2):0),h-5,[0,0,4,4],lit.has(p)?color(lit.get(p)):b?grad(line,h,'#0a0b11','#252638','#10111b'):grad(line,h,'#c6cada','#f9faff','#eef0fa'))
 if(!b&&p%12===0)label('C'+(p/12-1),x+w/2,H-14,Math.min(w*.63,12),'#57596b')
 }
 }
@@ -186,16 +254,18 @@ if(y<line)return
 for(let b of [true,false])for(let p=start;p<=end;p++)if(black(p)===b&&Math.abs(e.clientX-left-keys[p]*unit)<unit*(b?.31:.5)&&(!b||y<line+(H-line)*.62)){
 audio();tone(p,.6);pressed=p;draw();canvas.setPointerCapture(e.pointerId);return}}
 canvas.onpointerup=canvas.onpointercancel=()=>{pressed=null;draw()}
-function load(){
+function load(keep=false){
+if(!keep){
 for(let id of ['low','high'])$(id).ariaPressed='true' 
 t=0;loop(true);setPlay(false)
+}
 let pitches=notes.map(n=>n[0])
 start=Math.max(21,Math.floor(Math.min(36,...pitches)/12)*12)
 end=Math.min(108,Math.ceil((Math.max(83,...pitches)+1)/12)*12-1)
 $('duration').textContent=fmt(duration);$('seek').max=duration;resize();refreshHands()
 }
-</script><script src="/practice.js"></script><script>
-load();new ResizeObserver(resize).observe(canvas)
+</script><script src="/arrangement.js"></script><script src="/practice.js"></script><script>
+choose('bach');new ResizeObserver(resize).observe(canvas)
 function tick(){
 if(playing){
 let now=ctx.currentTime;t+=(now-last)*rate;last=now
@@ -203,8 +273,8 @@ if(t>=(B??duration)){
 if(B!==null||repeat)seek(B!==null?A:0)
 else{t=duration;setPlay(false)}}
 while(playing&&cursor<notes.length&&notes[cursor][1]<=t+.08*rate){
-let [p,s,d]=notes[cursor++]
-if(enabled(p)&&s>=t-.15&&s<(B??duration))tone(p,d/rate,Math.max(0,(s-t)/rate))
+const n=notes[cursor++],s=n[1]
+if(enabled(n[3])&&s>=t-.15&&s<(B??duration))tone(n[0],sounding(n)/rate,Math.max(0,(s-t)/rate),n[4])
 }
 draw()}
 requestAnimationFrame(tick)}
@@ -249,7 +319,7 @@ let recording,clip
 function showOptions(){
   $('bridge').hidden=location.origin!=='https://keyfall-piano.onrender.com'
   $('captureBox').hidden=!(navigator.mediaDevices?.getDisplayMedia && window.AudioWorkletNode)
-  $('fallback').hidden=$('bridge').hidden && $('captureBox').hidden
+  $('fallback').hidden=false
 }
 function release(r){
   if(!r)return
@@ -259,13 +329,16 @@ function release(r){
   recording=null
 }
 function clearClip(){
+  closeVideo()
   release(recording)
   clip=null
   URL.revokeObjectURL($('review').src)
   $('review').pause()
   $('review').removeAttribute('src')
+  $('review').load()
   $('review').hidden=$('fallback').hidden=true
-  $('capture').textContent='Record tab audio'
+  $('capture').textContent='Ghi âm thẻ'
+  $('watch').disabled=false
   $('analyze').disabled=$('upload').disabled=library.disabled=$('localRun').disabled=false
 }
 $('localRun').onclick=()=>analyze(null,true)
@@ -275,11 +348,12 @@ $('capture').onclick=async()=>{
   if(recording)return recording.stop?.()
   setPlay(false)
   $('analyze').disabled=$('upload').disabled=library.disabled=$('localRun').disabled=$('capture').disabled=true
+  $('watch').disabled=true
   const r=recording={}
   try{
     const media=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{
       echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false
-    },systemAudio:'exclude',preferCurrentTab:false})
+    },systemAudio:'exclude',preferCurrentTab:!!ytPlayer,selfBrowserSurface:'include'})
     if(recording!==r){media.getTracks().forEach(track=>track.stop());return}
     r.media=media
     const audio=media.getAudioTracks()[0]
@@ -304,18 +378,20 @@ $('capture').onclick=async()=>{
     node.port.onmessage=({data})=>{
       if(recording!==r)return
       if(data===null){
+        ytPlayer?.pauseVideo?.()
         release(r)
         if(count<hz*.3 || peak<40){
           clearClip()
           showOptions()
-          $('status').textContent='No usable audio. Turn up YouTube, enable Share tab audio and retry.'
+          $('status').textContent='Không có âm thanh. Bật chia sẻ âm thanh của thẻ và thử lại.'
           return
         }
         clip=wavFile(blocks,count,hz,peak)
+        $('watch').hidden=true
         $('review').src=URL.createObjectURL(clip)
         $('review').hidden=false
-        $('capture').textContent='Send audio for analysis'
-        $('status').textContent='WAV · 48 kHz · '+fmt(count/hz)+' · Preview before sending.'
+        $('capture').textContent='Gửi bản ghi để phân tích'
+        $('status').textContent='WAV · 48 kHz · '+fmt(count/hz)+' · Nghe thử trước khi gửi.'
         return
       }
       if(count>=599*hz)return
@@ -326,55 +402,19 @@ $('capture').onclick=async()=>{
       peak=Math.max(peak,level)
       if(Math.floor(count/hz*4)!==last){
         last=Math.floor(count/hz*4)
-        $('capture').textContent='Stop · '+fmt(count/hz)
-        $('status').textContent='Recording WAV · '+(level<40?'Quiet — check tab audio':Math.round(20*Math.log10(level/32768))+' dBFS')
+        $('capture').textContent='Dừng · '+fmt(count/hz)
+        $('status').textContent='Đang ghi WAV · '+(level<40?'Im lặng, kiểm tra âm thanh':Math.round(20*Math.log10(level/32768))+' dBFS')
       }
       if(count>=599*hz)r.stop()
     }
     source.connect(node).connect(context.destination)
+    if(ytPlayer?.playVideo){ytPlayer.seekTo(0,true);ytPlayer.playVideo()}
   }catch(e){
     if(recording===r){
       clearClip()
       showOptions()
-      $('status').textContent='Choose a browser tab with Share tab audio enabled in desktop Chrome.'
+      $('status').textContent='Chọn thẻ trình duyệt và bật chia sẻ âm thanh trong Chrome trên máy tính.'
     }
   }finally{$('capture').disabled=false}
 }
-async function analyze(file,local=false){
-clearClip()
-setPlay(false)
-library.disabled=true
-$('analyze').disabled=$('upload').disabled=true
-$('status').textContent='Analyzing audio… The first request may take a minute. Temporary recordings are deleted after processing.'
-try{
-const link=$('url').value
-let r=await fetch(local?'http://127.0.0.1:8765/local-video':'/analyze',{method:'POST',headers:{'X-Keyfall':'1','Content-Type':file?'application/octet-stream':'application/json'},body:file||JSON.stringify({url:link})})
-if(!r.headers.get("Content-Type")?.includes("application/json"))throw Error("Analysis server is waking up or unavailable. Please retry in a minute.")
-let data=await r.json()
-if(!r.ok){
-  if(!file && [400,429,500].includes(r.status)){
-    const url=new URL(link)
-    const id=url.hostname==='youtu.be'?url.pathname.slice(1):url.searchParams.get('v')||url.pathname.split('/').pop()
-    if(/^[a-zA-Z0-9_-]{11}$/.test(id) && /^(www[.]|music[.]|m[.])?(youtube[.]com|youtu[.]be)$/.test(url.hostname)){
-      $('sourceVideo').href='https://www.youtube.com/watch?v='+id
-      showOptions()
-    }
-  }
-  throw Error(data.error)
-}
-data.title=data.title||file?.name||'YouTube recording'
-const id='session'+scores.size
-register(id,data.title,data)
-choose(id)
-}catch(e){
-  if(local && e instanceof TypeError){
-    $('fallback').hidden=false
-    $('status').textContent='Cannot connect to Keyfall. Start the updated local app and allow local network access, or use WAV recording.'
-  }else $('status').textContent=e.message
-}
-finally{library.disabled=false;$('analyze').disabled=$('upload').disabled=false}
-}
-document.querySelector('form').onsubmit=e=>{e.preventDefault();analyze()}
-$('upload').onclick=()=>$('file').click()
-$('file').onchange=e=>{if(e.target.files.length)analyze(e.target.files[0]);e.target.value=''}
-</script></html>
+</script><script src="/imports.js"></script></html>

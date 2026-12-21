@@ -31,59 +31,178 @@ register('bells','Jingle Bells',arrange('Jingle Bells',
   '64 64 64/2 64 64 64/2 64 67 60/1.5 62/0.5 64/4 65 65 65/1.5 65/0.5 65 64 64 64/0.5 64/0.5 64 62 62 64 62/2 67/2',
   [48,48,48,48,53,48,55,55],104))
 
-function choose(id) {
-  const song = scores.get(id)
-  library.value=id
-  notes=song.notes
+const noteName=p=>names[p%12]+(Math.floor(p/12)-1)
+let groups=[]
+const songNow=()=>scores.get(library.value)
+function prepare(keep=false) {
+  const song=songNow()
+  const result=Piano.prepare(song,$('level').value,+$('split').value)
+  if(!result.notes.length && $('level').value!=='full'){
+    $('level').value='full'
+    return prepare(keep)
+  }
+  notes=result.notes
+  pedals=result.pedals
   duration=song.duration
   $('title').textContent=song.title
-  $('info').textContent=song.info || notes.length.toLocaleString('en-US')+' estimated notes · '+fmt(duration)
+  $('title').title=song.title
+  const source=song.pedals?'Pedal AI':'Pedal gợi ý'
+  const count=notes.length.toLocaleString('vi-VN')
+  $('info').textContent=count+' nốt · '+fmt(duration)+' · '+source+
+    ($('level').value==='full'?' · Có thể vượt tầm tay':'')
+  $('info').title=song.notes.length+' nốt trước khi chia tay'
+  load(keep)
+}
+function choose(id) {
+  library.value=id
   $('status').textContent=''
-  load()
+  prepare()
 }
 library.onchange=()=>{choose(library.value);library.blur()}
-fetch('/flower-dance.json').then(r=>r.json()).then(song=>{
-  register('flower','Flower Dance',song)
-  if(!playing && t===0 && library.value==='bach' && !$('analyze').disabled) choose('flower')
-}).catch(()=>{$('status').textContent='Flower Dance could not load. Refresh to try again.'})
-
-for(let p=36;p<=84;p++) {
-  const name=names[p%12]+(Math.floor(p/12)-1)
-  $('split').add(new Option(name,p,p===60,p===60))
+const catalog={
+  '3wh2SbSEmh0':['flower','Flower Dance','flower-dance'],
+  'Myx39SJ5uQs':['alice','Không buông × Tìm em','alice-piano'],
+  'SDlGRhAXAYw':['viva','Viva La Vida','viva']
 }
-$('split').onchange=()=>{
-  $('split').blur()
+const loading=new Map()
+function openScore(video){
+  if(!loading.has(video)){
+    const [id,name,file]=catalog[video]
+    const promise=fetch('/'+file+'.json').then(r=>{
+      if(!r.ok)throw Error('Không tải được bản nhạc.')
+      return r.json()
+    }).then(song=>{
+      register(id,name,song)
+      return id
+    }).catch(e=>{loading.delete(video);throw e})
+    loading.set(video,promise)
+  }
+  return loading.get(video)
+}
+for(const key of Object.keys(catalog)){
+  openScore(key).then(id=>{
+    if(id==='flower'&&!playing&&t===0&&library.value==='bach'&&!library.disabled&&!$('editor').open)choose(id)
+  }).catch(()=>{})
+}
+for(let p=36;p<=84;p++)$('split').add(new Option(noteName(p),p))
+for(const id of ['split','level'])$(id).onchange=()=>{
+  $(id).blur()
   $('low').ariaPressed=$('high').ariaPressed='true'
-  refreshHands()
+  prepare(true)
 }
-
-let groups=[]
 function refreshHands(){
   groups=[]
-  for(const [p,time,d] of notes){
-    if(!enabled(p)) continue
-    // Group slightly staggered attacks from the transcription.
-    if(!groups.length || time-groups.at(-1).time>.055) groups.push({time,keys:new Set()})
-    groups.at(-1).keys.add(p)
+  for(const [p,time,d,hand] of notes){
+    if(!enabled(hand))continue
+    if(!groups.length||time-groups.at(-1).time>.04)groups.push({time,keys:new Map()})
+    groups.at(-1).keys.set(p,hand)
   }
   preview=null
   reset()
   draw()
 }
 function step(direction){
-  const atStart = !preview && t===0
+  const atStart=!preview&&t===0
   setPlay(false)
-  const allowed=g=>A===null || B===null || (g.time>=A && g.time<B)
-  const choices=groups.filter(allowed)
+  const choices=groups.filter(g=>B===null||(g.time>=A&&g.time<B))
   if(!choices.length)return
   const group=direction>0
-    ? choices.find(g=>g.time>t+.001 || atStart) || (B!==null?choices[0]:choices.at(-1))
-    : choices.findLast(g=>g.time<t-.001) || (B!==null?choices.at(-1):choices[0])
+    ? choices.find(g=>g.time>t+.001||atStart)||(B!==null?choices[0]:choices.at(-1))
+    : choices.findLast(g=>g.time<t-.001)||(B!==null?choices.at(-1):choices[0])
   audio()
   seek(group.time)
   preview=group.keys
-  for(const p of preview)tone(p,.65)
+  for(const p of preview.keys())tone(p,.65)
   draw()
 }
 $('prevNote').onclick=()=>step(-1)
 $('nextNote').onclick=()=>step(1)
+
+$('pedal').onclick=()=>{
+  pedalOn=!pedalOn
+  $('pedal').ariaPressed=String(pedalOn)
+  reset()
+  draw()
+}
+function drawPedal(){
+  const strip=$('sustain'),horizon=5.1
+  let next=null,down=false,used=0
+  if(pedalOn)for(const [a,b] of pedals){
+    if(b<=t)continue
+    if(next===null){
+      down=a<=t
+      next=down?b:a
+    }
+    if(a>t+horizon)break
+    const bar=strip.children[used++]||strip.appendChild(document.createElement('i'))
+    bar.className=a<=t?'now':''
+    bar.style.left=100*Math.max(0,a-t)/horizon+'%'
+    bar.style.right=100*Math.max(0,1-(b-t)/horizon)+'%'
+  }
+  while(strip.children.length>used)strip.lastChild.remove()
+  $('pedal').classList.toggle('down',down)
+  const text=!pedalOn?'Tắt':down?'↓ Đạp':'↑ Nhả'
+  if($('pedalAction').textContent!==text)$('pedalAction').textContent=text
+  const cue=next===null?(pedalOn?'Không đạp':'Đã tắt'):(down?'Nhả':'Đạp')+' sau '+((next-t)/rate).toFixed(1)+' s'
+  if($('pedalNext').textContent!==cue)$('pedalNext').textContent=cue
+}
+
+// Edits belong to the score in this tab. The source file remains untouched.
+let editing=[],editAt=0
+function renderEdits(){
+  const list=$('editKeys')
+  list.replaceChildren()
+  editing.forEach((note,index)=>{
+    const row=document.createElement('div')
+    row.className='group'
+    const select=document.createElement('select')
+    select.ariaLabel='Nốt '+(index+1)
+    for(let p=21;p<=108;p++)select.add(new Option(noteName(p),p,false,p===note[0]))
+    function hear(){audio();tone(note[0],.5)}
+    select.onchange=()=>{note[0]=+select.value;note[4]=1;hear()}
+    row.append(select)
+    for(const [label,action] of [['Nghe',hear],['Xóa',()=>{editing.splice(index,1);renderEdits()}]]){
+      const button=document.createElement('button')
+      button.type='button'
+      button.textContent=label
+      button.onclick=action
+      row.append(button)
+    }
+    list.append(row)
+  })
+}
+$('edit').onclick=()=>{
+  setPlay(false)
+  const raw=songNow().notes
+  editAt=raw.reduce((a,n)=>Math.abs(n[1]-t)<Math.abs(a-t)?n[1]:a,raw[0][1])
+  editing=raw.filter(n=>Math.abs(n[1]-editAt)<=.04).map(n=>n.slice())
+  $('editTime').textContent=fmt(editAt)+'.'+String(Math.floor(editAt*100)%100).padStart(2,'0')
+  $('undoAll').disabled=!songNow().original
+  renderEdits()
+  $('editor').showModal()
+}
+$('addPitch').onclick=()=>{
+  if(editing.length<12)editing.push([60,editAt,.35,66,1])
+  renderEdits()
+}
+$('cancelEdit').onclick=()=>$('editor').close()
+$('changes').onsubmit=e=>{
+  e.preventDefault()
+  const song=songNow()
+  const pitches=new Set(editing.map(n=>n[0]))
+  if(pitches.size!==editing.length)return alert('Mỗi phím chỉ được chọn một lần.')
+  const changed=song.notes.filter(n=>Math.abs(n[1]-editAt)>.04).concat(editing)
+  if(!changed.length)return alert('Bài tập cần ít nhất một nốt.')
+  song.original??=song.notes
+  song.notes=changed.sort((a,b)=>a[1]-b[1])
+  $('editor').close()
+  prepare(true)
+  seek(editAt)
+}
+$('undoAll').onclick=()=>{
+  const song=songNow()
+  song.notes=song.original
+  delete song.original
+  $('editor').close()
+  prepare(true)
+}

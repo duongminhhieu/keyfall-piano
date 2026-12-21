@@ -5,11 +5,12 @@ from urllib.parse import urlsplit, parse_qs
 import numpy as np
 import onnxruntime as ort
 import imageio_ffmpeg
+import piano
 
 root = Path(__file__).resolve().parent
 cloud = 'PORT' in os.environ
 public_origin = 'https://keyfall-piano.onrender.com'
-saved = {'3wh2SbSEmh0':'flower-dance.json','Myx39SJ5uQs':'alice-piano.json'}
+saved = {'3wh2SbSEmh0':'flower-dance.json','Myx39SJ5uQs':'alice-piano.json','SDlGRhAXAYw':'viva.json'}
 recent = []
 options = ort.SessionOptions()
 options.intra_op_num_threads = 1
@@ -33,6 +34,9 @@ def video_id(link):
         raise ValueError('Paste a YouTube video link.')
     return key
 
+class VerificationRequired(ValueError):
+    pass
+
 def fetch(link, folder):
     url = 'https://www.youtube.com/watch?v='+video_id(link)
     cmd = [sys.executable,'-m','yt_dlp','--ignore-config','--no-playlist','--js-runtimes',
@@ -43,25 +47,28 @@ def fetch(link, folder):
     if p.returncode or not p.stdout.strip():
         error=p.stderr.decode(errors='replace').lower()
         if 'not a bot' in error or 'sign in to confirm' in error:
-            raise ValueError('YouTube requires verification from this server. Upload audio or try recording a tab in Chrome.')
+            raise VerificationRequired('YouTube yêu cầu xác minh máy chủ. Bạn có thể phát trong trình duyệt hoặc chọn máy Mac.')
         if 'video is unavailable' in error:
-            raise ValueError('YouTube reports this video is unavailable.')
+            raise ValueError('Video không khả dụng trên YouTube.')
         if '429' in error or '403' in error:
             raise ValueError('YouTube denied this request. Try uploading audio.')
         raise ValueError('Couldn’t read this video. Try a public clip under 10 minutes or upload audio.')
     return next(Path(folder).glob('audio.*')),json.loads(p.stdout.strip().splitlines()[-1])
 
-def analyze(path):
+def analyze(path, precise=False):
+    rate=16000 if precise else 22050
     p = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-protocol_whitelist','file',
         '-format_whitelist','wav,mp3,flac,ogg,mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,aac,aiff',
-        '-threads','1','-i',str(path),'-t','601','-ac','1','-ar','22050','-f','f32le',str(path.parent/'decoded.raw')],capture_output=True,timeout=60)
+        '-threads','1','-i',str(path),'-t','601','-ac','1','-ar',str(rate),'-f','f32le',str(path.parent/'decoded.raw')],capture_output=True,timeout=60)
     raw=path.parent/'decoded.raw'
     if p.returncode or not raw.exists() or not raw.stat().st_size:
         raise ValueError('Cannot decode this recording.')
     audio = np.memmap(raw,dtype=np.float32,mode='r')
-    duration = len(audio)/22050
+    duration = len(audio)/rate
     if p.returncode or duration<.15 or duration>600:
         raise ValueError('Choose a valid audio file up to 10 minutes long.')
+    if precise:
+        return piano.decode(piano.infer(audio),duration)
     # Two-second windows with 15 frames of context on either side.
 
     chunks = []
@@ -77,7 +84,7 @@ def analyze(path):
     notes=[]
     for k,f in enumerate(frames.T):
         o=onsets[:,k]
-        peaks=np.where((o>.65)&(o>=np.roll(o,1))&(o>np.roll(o,-1)))[0]
+        peaks=np.where((o>.65)&(o>=np.r_[0,o[:-1]])&(o>np.r_[o[1:],0]))[0]
         for start,limit in zip(peaks,[*peaks[1:],len(f)]):
             end=start
             while end<limit and (end<start+3 or f[end]>.29):
@@ -109,19 +116,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         if self.local_bridge():
             self.send_header('Access-Control-Allow-Origin',public_origin)
+        self.send_header('Cache-Control','no-cache')
         self.send_header('Content-Type',kind)
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path=='/health':
+        path=urlsplit(self.path).path
+        if path=='/health':
             self.reply({'ok':True})
-        elif self.path=='/flower-dance.json':
-            self.reply(json.loads((root/'flower-dance.json').read_text()))
-        elif self.path=='/practice.js':
-            self.reply((root/'practice.js').read_bytes(),kind='text/javascript; charset=utf-8')
-        elif self.path=='/':
+        elif path in {'/'+filename for filename in saved.values()}:
+            self.reply((root/path[1:]).read_bytes(),kind='application/json; charset=utf-8')
+        elif path in ('/practice.js','/arrangement.js','/imports.js','/piano-worker.js'):
+            self.reply((root/path[1:]).read_bytes(),kind='text/javascript; charset=utf-8')
+        elif path=='/':
             self.reply((root/'index.html').read_bytes(),kind='text/html; charset=utf-8')
         else:
             self.send_error(404)
@@ -129,6 +138,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if (self.path!='/analyze' and not (self.local_bridge() and self.headers.get('Content-Type')=='application/json')) or (not cloud and self.headers.get('Host') not in ('localhost:8765','127.0.0.1:8765')) or self.headers.get('X-Keyfall')!='1':
             return self.send_error(403)
+        try:
+            size=int(self.headers.get('Content-Length',0))
+        except ValueError:
+            return self.send_error(400)
+        link=None
+        if self.headers.get('Content-Type','').split(';')[0]=='application/json':
+            if not 0<size<=8192:
+                return self.reply({'error':'Invalid video URL.'},400)
+            self.connection.settimeout(15)
+            try:
+                link=json.loads(self.rfile.read(size))['url']
+                key=video_id(link)
+            except (ValueError,TypeError,KeyError,AttributeError):
+                return self.reply({'error':'Dán đường dẫn YouTube hợp lệ.'},400)
+            if key in saved:
+                return self.reply(json.loads((root/saved[key]).read_text()))
         if not lock.acquire(False):
             return self.reply({'error':'An analysis is already running.'},409)
         try:
@@ -139,17 +164,10 @@ class Handler(BaseHTTPRequestHandler):
                 if len(recent)>=12:
                     return self.reply({'error':'Analysis limit reached. Try again in a few minutes.'},429)
                 recent.append(now)
-            size=int(self.headers.get('Content-Length',0))
             if not 0<size<=100*1024**2:
                 raise ValueError('Choose a file under 100 MB.')
             with tempfile.TemporaryDirectory() as folder:
-                if self.headers.get('Content-Type')=='application/json':
-                    if size>8192:
-                        raise ValueError('Link too long.')
-                    link=json.loads(self.rfile.read(size))['url']
-                    key=video_id(link)
-                    if key in saved and not self.local_bridge():
-                        return self.reply(json.loads((root/saved[key]).read_text()))
+                if link:
                     path,title=fetch(link,folder)
                 else:
                     path=Path(folder)/'upload'
@@ -161,8 +179,17 @@ class Handler(BaseHTTPRequestHandler):
                             out.write(chunk)
                             size-=len(chunk)
                     title=''
-                notes,duration=analyze(path)
-                self.reply(dict(notes=notes,duration=duration,title=title))
+                if not cloud and piano.MODEL.exists():
+                    result=analyze(path,precise=True)
+                    result['title']=title
+                    self.reply(result)
+                else:
+                    notes,duration=analyze(path)
+                    self.reply(dict(notes=notes,duration=duration,title=title,engine='basic'))
+        except VerificationRequired as e:
+            self.reply({'error':str(e),'code':'verification'},403)
+        except subprocess.TimeoutExpired:
+            self.reply({'error':'Quá thời gian xử lý. Hãy thử đoạn ngắn hơn.'},504)
         except ValueError as e:
             self.reply({'error':str(e)},400)
         except Exception:
