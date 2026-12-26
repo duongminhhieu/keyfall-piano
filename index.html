@@ -1,124 +1,370 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>Keyfall • Piano practice</title>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Tập piano theo nốt rơi: chia hai tay, chỉ dẫn pedal, bước từng hợp âm, lặp đoạn khó và nhập bài từ YouTube hoặc tệp âm thanh.">
+<meta name="theme-color" content="#111112">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 40' fill='none' stroke-width='7' stroke-linecap='round'%3E%3Cpath stroke='%235fe0d0' d='M5 15v17M17 5v16'/%3E%3Cpath stroke='%23ab90fa' d='M29 10v19M17 32v2'/%3E%3C/svg%3E">
+<title>Keyfall · Tập piano</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0c0d13;color:#f6f5ff;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;--a:#ae91ff;--b:#54dfcf}main,header{width:min(94%,1480px);margin:auto}header,.row,form,button,.brand,.controls,.time,.group{display:flex;align-items:center;gap:12px}header,.row,.controls{justify-content:space-between}header{height:90px;border-bottom:1px solid #252630}.brand{font-size:25px;font-weight:750;letter-spacing:-1px}.brand svg{width:34px;height:40px}form{flex:1;max-width:740px}input,button,select{font:inherit;color:inherit}button,select,.field{background:#1b1c26;border:1px solid #323340;border-radius:10px;height:42px;padding:0 15px;font-weight:500;white-space:nowrap}button,select{cursor:pointer;justify-content:center;gap:8px}button:hover,select:hover{filter:brightness(1.25);background-color:#282937}button:disabled{opacity:.6;cursor:wait}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}.field{flex:1;display:flex;align-items:center;gap:10px;background:#15161e;min-width:0}.field:focus-within{border-color:var(--a)}input[type=url]{background:none;border:none;outline:none;width:100%;min-width:0}input::placeholder{color:#9596a6}.primary,.primary:hover{background:var(--a);color:#151025;font-weight:650;border:none}.row{margin:28px 0 20px}.song{min-width:0}h1{font-size:23px;letter-spacing:-.6px;margin:0 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}small{color:#999bac;font-size:13px}.group{gap:9px}.chip{height:34px;font-size:13px;border-radius:20px;padding:0 13px;background:transparent;color:#b6b6c2}.chip:before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor}.chip[aria-pressed=true]{color:var(--c);border-color:color-mix(in srgb,var(--c) 28%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent)}.icon{width:40px;padding:0;background:transparent;border-color:transparent;color:#c4c5d3}.active{color:var(--a);background:#292338}.panel{background:#151620;border:1px solid #303140;border-radius:17px;overflow:hidden;box-shadow:0 14px 40px #0003}canvas{display:block;width:100%;height:clamp(320px,calc(100dvh - 355px),850px);touch-action:none}.time{padding:21px 24px 0;font-variant-numeric:tabular-nums;font-size:13px;color:#b9bace}input[type=range]{accent-color:var(--a);cursor:pointer;min-width:0;height:5px}#seek{flex:1}.controls{padding:14px 22px 21px;display:grid;grid-template-columns:1fr auto 1fr}.controls>.group:last-child{justify-content:end}#play{width:54px;height:54px;border-radius:50%}#play svg{width:23px;height:23px}#volume{width:85px}select{height:36px;padding:0 9px}footer{text-align:center;color:#9596a7;font-size:12px;margin:18px auto}kbd{font:inherit;color:#cbcbd6;background:#1a1b24;border:1px solid #30313c;border-radius:5px;padding:3px 7px;margin:0 5px}#status{color:#ffcda5;margin-top:15px}#status:empty{display:none}#loop{height:36px}.hidden{display:none!important}
-@media(max-width:760px){header{height:auto;flex-wrap:wrap;padding:13px 0}form{flex-basis:100%;order:3;gap:6px}.row{flex-wrap:wrap;margin:16px 0}.controls{display:flex;flex-wrap:wrap;padding:12px;gap:6px}.controls>.group:nth-child(2){order:-1;width:100%;justify-content:center}.time{padding:16px 12px 0}.group{gap:4px}#volume{width:57px}footer{display:none}canvas{height:45dvh}.brand{font-size:22px}#loop{padding:0 8px}.chip{font-size:12px}h1{font-size:19px}}
-
-.tools,.tools label{display:flex;align-items:center;gap:10px}
-.tools{margin-top:18px;justify-content:space-between;flex-wrap:wrap}
-.tools label{font-size:13px;color:#aaaabe}
-.tools select{color:white}
-.tools button{height:36px;padding:0 12px}
-#library{max-width:min(45vw,320px)}
-.row{margin:18px 0}
-.row>.group{flex-shrink:0}
-canvas{height:clamp(310px,calc(100dvh - 399px),850px)}
-#chord{display:inline-block;vertical-align:bottom;max-width:100%;white-space:nowrap;overflow:auto;color:#d9cbff;font-size:13px}
-@media(max-width:760px){
-#chord{display:block;height:18px;margin-top:3px}.tools{gap:8px}.tools .group{width:100%;justify-content:center}
-.tools label{gap:4px}.tools select{padding:0 4px}
-canvas{height:40dvh}.row{gap:8px}
+/* Teal and violet mean left and right hand. Brass means pedal. Everything else stays neutral. */
+:root{
+  color-scheme:dark;
+  --bg:#111112;--card:#19191b;--raise:#242427;--line:#f1eee81f;--edge:#f1eee83d;
+  --text:#f1eee8;--sub:#b3b0aa;--mute:#96938d;
+  --left:#5fe0d0;--right:#ab90fa;--brass:#e3b76d;--bad:#f39a8c;--good:#8fd3a5;
+  --tap:36px;--gutter:32px
 }
-
-#fallback{padding:14px;background:#1b1c26;border-radius:10px;margin:12px 0;line-height:1.5}
-#fallback a{color:var(--b)}
-#fallback button{display:inline-flex;margin:8px 8px 0 0;border-color:#55586d}
-#fallback [hidden],#fallback[hidden]{display:none}
-#embed{max-width:520px;margin:0 auto 12px}
-#embed iframe{width:100%;aspect-ratio:16/9;height:auto;min-height:200px;border:0}
-#review{display:block;margin:10px 0;max-width:100%}
-#chord{display:grid;width:100%;grid-template-columns:1fr 1fr;letter-spacing:.3px;white-space:pre;font-weight:600;background:#191a25;min-height:34px;align-items:center;color:var(--b);padding:6px 16px;gap:14px;overflow:hidden}
-#chord div{overflow:auto}
-#rightKeys{text-align:right;color:var(--a)}
-#pedalRow{display:flex;align-items:center;gap:18px;padding:10px 20px;background:#1a1b26;border-bottom:1px solid #ffffff0a;--gold:#ffd180}
-#pedal{height:32px;font-size:13px;min-width:141px;padding:0 10px;color:#cccdd9;background:#20212c}
-#pedal.down{background:#413528;color:var(--gold);border-color:#856942}
-#pedalAction{font-weight:700}
-#pedalTimeline{position:relative;flex:1;height:15px;background:repeating-linear-gradient(90deg,#30313d 0 1px,#10121a 1px 20%);border-radius:4px}
-#pedalTimeline:after{content:'';position:absolute;left:0;top:-4px;height:23px;width:2px;background:white;box-shadow:0 0 8px #ffffff80}
-#sustain{height:100%;overflow:hidden;border-radius:4px;position:relative}
-#sustain i{position:absolute;top:2px;bottom:2px;border-radius:3px;background:#ffcb79a6;box-shadow:inset 0 0 0 1px #ffd18055}
-#sustain i.now{background:var(--gold)}
-#pedalNext{font-size:13px;font-variant-numeric:tabular-nums;min-width:145px;text-align:right;color:#dbdbe7}
-canvas{height:clamp(310px,calc(100dvh - 475px),850px)}
-.time{padding-top:15px}.controls{padding-top:10px;padding-bottom:12px}
-.row{margin:14px 0}.tools{margin-top:16px;gap:8px}
-#library{max-width:min(36vw,260px)}
-#editor{color:inherit;background:#171923;border:1px solid #404355;border-radius:16px;padding:22px;max-width:min(420px,95vw)}
-#editor::backdrop{background:#0009}
-#editor form{display:grid;gap:14px}
-#editor h2,#editor p{margin:0}
-#editor p{color:#aaaabe;line-height:1.5}
-#editKeys{display:grid;gap:5px;max-height:38vh;overflow:auto}
-#editKeys button{height:34px}
-#editKeys select{flex:1}
-@media(max-width:980px){header{flex-wrap:wrap;height:auto;padding:12px 0}header form{order:3;flex-basis:100%;max-width:none}#library{max-width:32vw}}
-@media(max-width:760px){
-#pedalRow{padding:8px;gap:8px}#pedalNext{min-width:92px;font-size:11px}#pedal{font-size:11px;min-width:100px;padding:4px}#pedal svg{display:none}
-#chord{font-size:11px;gap:4px;padding:6px;min-height:30px;margin:0}
-canvas{height:38dvh}.tools label{font-size:12px}.tools label:first-child{width:100%}#library{max-width:none;width:50%;flex:1}
-header form{display:grid;grid-template-columns:1fr auto}header .field{grid-column:1/-1}header .primary{height:36px}
-#provider{width:100%}#editor .group{flex-wrap:wrap}.tools button{padding:0 9px}
-.row>.group{flex-wrap:wrap;flex-shrink:1}#info{font-size:12px}
-}
+*{box-sizing:border-box}
 [hidden]{display:none!important}
-.ai{display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;color:#cec4ed}
-.ai input{accent-color:var(--a)}
-#aiNote{color:#d2c5ff;font-size:13px;margin-top:12px;line-height:1.5}
-#abortAI{float:right;height:30px;margin-top:6px}
-@media(max-width:1150px){header{flex-wrap:wrap;height:auto;padding:12px 0}header form{order:3;flex-basis:100%;max-width:none}}
-@media(max-width:450px){.ai{font-size:11px}#upload{font-size:12px;padding:0 8px}.brand{font-size:20px;gap:5px}.brand svg{width:25px}}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);
+  font:14px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+body>header,#import,main{width:min(100% - var(--gutter),1480px);margin-inline:auto}
+main{flex:1;display:flex;flex-direction:column;padding-bottom:12px}
+h1,h2,p{margin:0}
+h1,h2{font-size:20px;line-height:28px;font-weight:600;text-wrap:balance}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+::selection{background:var(--text);color:var(--bg)}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.muted{color:var(--sub);font-size:12px;line-height:16px}
+
+button,select,.field{height:var(--tap);font:inherit;font-weight:500;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 12px;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+button,select{cursor:pointer;touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,select:hover{background:var(--raise);border-color:var(--edge)}
+button:active{background:#2e2e32}
+button:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+button[aria-pressed=true],button[aria-expanded=true]{background:var(--raise);border-color:var(--edge)}
+button[aria-pressed=false]{color:var(--sub)}
+.primary,.primary:hover{background:var(--text);border-color:var(--text);color:#1a1917;font-weight:600}
+.primary:hover{background:#fff}
+.icon{width:var(--tap);padding:0}
+.quiet:not([aria-pressed=true]){background:transparent;border-color:transparent;color:var(--sub)}
+.quiet:not([aria-pressed=true]):hover{background:var(--raise);color:var(--text)}
+.group,label{display:flex;align-items:center;gap:8px}
+label{color:var(--sub)}
+summary{cursor:pointer;color:var(--sub);min-height:var(--tap);display:flex;align-items:center;width:max-content}
+summary::before{content:'';width:6px;height:6px;border:solid;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-right:8px}
+[open]>summary::before{transform:rotate(45deg)}
+a{color:var(--text);text-underline-offset:4px}
+kbd{font:inherit;font-size:12px;line-height:16px;display:inline-block;min-width:24px;text-align:center;color:var(--sub);background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+
+/* Sliders: the hit area is the full control height, the track stays thin. */
+input[type=range]{--p:0;appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:var(--tap);margin:0;background:transparent;cursor:pointer;border-radius:6px;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--text) calc(8px + (100% - 16px)*var(--p)),#6d6b67 0)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--text) calc(8px + (100% - 16px)*var(--p)),#6d6b67 0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--text);border:0}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:0}
+
+header{display:flex;align-items:center;gap:12px;min-height:64px}
+.brand{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:600}
+.brand svg{width:24px;height:28px}
+.lead{color:var(--sub);margin-right:auto}
+#library{width:min(28vw,280px);text-overflow:ellipsis}
+
+#import{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+#import form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.field{flex:1 1 320px;display:flex;align-items:center;gap:8px;background:var(--bg);border-color:var(--edge);min-width:0;cursor:text}
+.field:focus-within{outline:2px solid var(--text);outline-offset:2px}
+.field input{flex:1;min-width:0;height:100%;font:inherit;color:inherit;background:none;border:0;outline:0;padding:0}
+.field:has([aria-invalid=true]){border-color:var(--bad)}
+::placeholder{color:var(--mute);opacity:1}
+#urlError,#editError{color:var(--bad)}
+#urlError:not(:empty){margin-top:8px}
+#ai{width:18px;height:18px;margin:0;accent-color:var(--text)}
+#aiLabel{min-height:var(--tap);cursor:pointer}
+.more{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;margin-top:8px}
+.more details[open]{flex-basis:100%}
+#aiNote{max-width:72ch}
+
+#notice{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 12px;margin-bottom:12px}
+#notice[data-kind=""]{padding:0;margin:0;border:0}
+#notice[data-kind=""]>:not(#status){display:none}
+#notice[data-kind=error]{border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+#notice[data-kind=error] #noticeIcon{color:var(--bad)}
+#notice[data-kind=ok] #noticeIcon{color:var(--good)}
+#noticeIcon{display:flex}
+#notice[data-kind=busy] #noticeIcon svg{animation:spin 1s linear infinite}
+#status{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+#noticeTime{color:var(--sub);font-variant-numeric:tabular-nums}
+@keyframes spin{to{transform:rotate(1turn)}}
+
+#fallback{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+#fallback p{max-width:72ch;margin-bottom:12px}
+#embed{max-width:480px;margin-bottom:12px}
+#embed iframe{display:block;width:100%;aspect-ratio:16/9;height:auto;border:0;border-radius:10px}
+#review{display:block;max-width:100%;margin-bottom:12px}
+#inputLevel{width:160px;height:12px;margin:0 0 12px;display:block}
+#bridge{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#fallback a{display:inline-flex;align-items:center;min-height:var(--tap)}
+
+.row{display:flex;align-items:center;gap:12px 16px;margin-bottom:12px}
+.song{flex:1;min-width:0}
+.song h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tools{display:flex;align-items:center;gap:8px 16px}
+.hand::before{content:'';width:10px;height:10px;background:var(--c);border-radius:var(--dot)}
+.hand[aria-pressed=false]::before{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
+#toolsToggle{display:none}
+
+.panel{flex:1;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:clip}
+#chord{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:8px 16px;font-weight:600;white-space:pre}
+#chord div{overflow:auto;scrollbar-width:none}
+#leftKeys{color:var(--left)}
+#rightKeys{color:var(--right);text-align:right}
+.stage{position:relative;flex:1 1 auto;min-height:clamp(220px,34dvh,420px)}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
+#again{position:absolute;left:50%;top:32%;transform:translateX(-50%)}
+#pedalRow{display:flex;align-items:center;gap:16px;padding:8px 16px;border-bottom:1px solid var(--line)}
+#pedal{min-width:140px}
+#pedal.down{color:var(--brass);border-color:var(--brass)}
+#pedalTimeline{position:relative;flex:1;height:16px;background:var(--raise);border-radius:4px}
+#pedalTimeline::after{content:'';position:absolute;left:0;top:-4px;height:24px;width:2px;background:var(--text)}
+#sustain{height:100%;overflow:hidden;border-radius:4px;position:relative}
+#sustain i{position:absolute;inset-block:2px;border-radius:2px;background:color-mix(in srgb,var(--brass) 60%,var(--raise))}
+#sustain i.now{background:var(--brass)}
+#pedalNext{min-width:120px;text-align:right;color:var(--sub);font-variant-numeric:tabular-nums}
+.dock{background:var(--card);padding:8px 16px 12px}
+.time{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:0 12px;font-variant-numeric:tabular-nums;color:var(--sub)}
+.time>span:nth-of-type(even){text-align:right}
+#lane{position:relative;height:var(--tap)}
+#loopRange{position:absolute;top:calc(50% - 2px);height:4px;border-radius:2px;background:var(--text)}
+#lane p{position:absolute;inset:0 0 auto 28px;line-height:var(--tap);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+/* Handles sit outside the range, so a short loop never stacks them. */
+#lane input{position:absolute;inset:0;pointer-events:none}
+#loopA{transform:translateX(-8px)}#loopB{transform:translateX(8px)}
+#lane input::-webkit-slider-runnable-track{background:none}
+#lane input::-moz-range-track{background:none}
+#lane input::-webkit-slider-thumb{pointer-events:auto;height:24px;margin-top:-10px;border-radius:4px;border:2px solid var(--card)}
+#lane input::-moz-range-thumb{pointer-events:auto;box-sizing:border-box;height:24px;border-radius:4px;border:2px solid var(--card)}
+.controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+.controls>.group:last-child{justify-content:end}
+#volume{width:96px}
+#play{width:52px;height:52px;border-radius:50%;padding:0}
+#play svg{width:22px;height:22px}
+footer{color:var(--mute);font-size:12px;text-align:center;margin-top:12px}
+footer span{margin-inline:10px;white-space:nowrap}
+
+[popover]{color:inherit;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:20px;width:min(480px,calc(100vw - 24px));max-height:85dvh;overflow:auto;overscroll-behavior:contain}
+[popover]::backdrop,dialog::backdrop{background:#000a}
+#help dl{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;margin:16px 0}
+#help dt{font-weight:600}
+#help dd{margin:0;color:var(--sub)}
+#editor{color:inherit;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:20px;width:min(420px,calc(100vw - 24px));overscroll-behavior:contain}
+#editor form{display:grid;gap:16px}
+#editor p{color:var(--sub)}
+#editor p#editError{color:var(--bad)}
+#editor p:empty{display:none}
+#editKeys{display:grid;gap:8px;max-height:38dvh;overflow:auto;padding:4px;margin:-4px}
+#editKeys select{flex:1;min-width:0}
+
+@media(pointer:coarse){:root{--tap:44px}#lane input::-webkit-slider-thumb{width:20px}#lane input::-moz-range-thumb{width:20px}}
+@media(max-width:1150px){
+  .lead{display:none}.brand{margin-right:auto}
+  .row{flex-wrap:wrap}
+  #tools{flex-basis:100%}
+}
+@media(max-width:900px){#volume{display:none}.controls{grid-template-columns:auto 1fr auto}.controls>.group:nth-child(2){justify-content:center}}
+@media(max-width:760px){
+  :root{--tap:44px;--gutter:16px}
+  header{flex-wrap:wrap;gap:8px;padding:8px 0}
+  .brand{margin-right:auto}.lead{display:none}
+  .pick{order:1;flex-basis:100%}.pick span{display:none}#library{width:100%;font-size:16px}
+  .field input{font-size:16px}
+  .song{flex-basis:100%}.song h1{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+  .row{gap:8px;margin-bottom:8px}
+  .hands{width:100%;justify-content:space-between;gap:4px}
+  .hand{padding:0 10px}
+  #toolsToggle{display:inline-flex}
+  #tools{display:none;flex-wrap:wrap;gap:8px}
+  #tools.open{display:flex}
+  #tools label{flex:1 1 100%;justify-content:space-between}#tools select{width:60%}
+  #chord{padding:8px 12px;font-size:12px;line-height:16px}
+  #pedalRow{padding:4px 8px;gap:8px}#pedal{min-width:112px;padding:0 8px}#pedal svg{display:none}#pedalNext{min-width:96px;font-size:12px}
+  /* The transport never leaves the screen. */
+  .dock{position:sticky;bottom:0;z-index:1;padding:0 8px 8px}
+  .controls{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+  .controls .group{display:contents}
+  .controls::before{content:'';order:2;flex-basis:100%}
+  #mute,#restart,#repeat,#loop,#speed{order:3}
+  #loop{flex:1;padding:0 8px}
+  #speed{padding:0 4px}
+  #volume,footer,.word{display:none}
+  main{padding-bottom:8px}
+}
+/* A phone lying on the music stand: lane, keys and one slim transport. */
+@media(orientation:landscape) and (max-height:500px) and (pointer:coarse){
+  :root{--gutter:0px}
+  header{order:2;padding:8px 12px}
+  main{padding:0}
+  .row{order:2;padding:8px 12px}
+  #tools{padding:0}
+  footer,#mute,#volume,#restart,#repeat,.word,#pedalNext{display:none}
+  .panel{flex:none;height:100dvh;border:0;border-radius:0}
+  #chord{padding:4px 12px;font-size:12px;line-height:16px}
+  .stage{min-height:0}
+  #pedalRow{padding:4px 12px;border:0}#pedal{height:28px;min-width:112px}#pedalTimeline{height:12px}#pedalTimeline::after{height:20px}
+  .dock{position:static;display:flex;align-items:center;gap:4px;padding:0 12px 4px}
+  .controls,.controls .group{display:contents}
+  #play{width:44px;height:44px}
+  .time{order:2;flex:1;min-width:0}
+  #loop,#speed{order:3;padding:0 8px}
+  #import,#notice,#fallback{margin-inline:12px;width:auto}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#notice[data-kind=busy] #noticeIcon svg{animation:none}}
 </style>
-<header><div class="brand"><svg viewBox="0 0 36 40" stroke-width="7"><path stroke="#54dfcf" d="M5 15v17M17 5v16"/><path stroke="#ae91ff" d="M29 10v19M17 32v2"/></svg>Keyfall</div>
-<form><div class="field"><svg viewBox="0 0 24 24" style="width:23px;stroke:none"><rect y="4" width="24" height="16" rx="5" fill="#ff4255"/><path fill="white" d="M10 8l6 4-6 4z"/></svg><input id="url" type="url" placeholder="Dán link YouTube" aria-label="YouTube link" required></div><select id="provider" aria-label="Nơi xử lý video" title="Chọn nơi phân tích video mới">
-<option value="auto">Tự động</option><option value="mac">Máy Mac</option><option value="browser">Trình duyệt</option></select><button class="primary" id="analyze">Phân tích <i data-i="arrow"></i></button></form>
-<div class="group"><label class="ai"><input type="checkbox" id="ai"> Piano AI</label><button id="upload"><i data-i="upload"></i>Tải âm thanh</button></div><input type="file" accept="audio/*,video/mp4" hidden id="file"></header>
-<main><div hidden id="aiNote">Piano AI cho tệp và bản ghi · Tải khoảng 165 MB lần đầu, chạy trên thiết bị, có thể lâu hơn thời lượng bài hát. Bỏ chọn để phân tích nhanh trên máy chủ.</div><button id="abortAI" hidden>Dừng phân tích</button><div id="status" role="status"></div>
-<div id="fallback" hidden>
-<div id="bridge" hidden>Đã mở Keyfall trên Mac? <button id="localRun">Phân tích bằng Mac</button> <a id="localLink" target="_blank" rel="noopener noreferrer">Mở bản cục bộ ↗</a></div>
-<div id="captureBox">
-<div id="embed" hidden><div id="yt"></div></div>
-<span id="instructions">Chọn thẻ Keyfall, bật chia sẻ âm thanh rồi phát video ở tốc độ 1×. Chỉ ghi âm thanh bạn có quyền sử dụng.</span>
-<a id="sourceVideo" target="_blank" rel="noopener noreferrer">Mở YouTube ↗</a>
-<br><button id="watch">Mở video tại đây</button><button id="capture">Ghi âm thẻ</button><button id="discard">Hủy</button>
-<audio id="review" controls hidden></audio></div>
+</head>
+<body>
+<header>
+  <div class="brand" translate="no"><svg viewBox="0 0 36 40" style="stroke-width:7" aria-hidden="true"><path stroke="#5fe0d0" d="M5 15v17M17 5v16"/><path stroke="#ab90fa" d="M29 10v19M17 32v2"/></svg>Keyfall</div>
+  <p class="lead">Tập piano theo nốt rơi, chậm lại ở chỗ khó</p>
+  <label class="pick"><span>Thư viện</span><select id="library" aria-label="Thư viện"></select></label>
+  <button popovertarget="help">Cách tập</button>
+  <button id="importToggle" aria-expanded="false" aria-controls="import"><i data-i="upload"></i>Nhập bài</button>
+</header>
+
+<section id="import" aria-label="Nhập bài" hidden>
+  <form novalidate>
+    <div class="field"><i data-i="link"></i><input id="url" name="video" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Dán link YouTube…" aria-label="Link YouTube" aria-describedby="urlError"></div>
+    <button class="primary" id="analyze">Phân tích</button>
+    <button type="button" id="upload"><i data-i="upload"></i>Tải âm thanh</button>
+  </form>
+  <p id="urlError" role="alert"></p>
+  <div class="more">
+    <label id="aiLabel"><input type="checkbox" id="ai"> Piano AI cho tệp và bản ghi</label>
+    <details id="routes"><summary>Cách khác</summary>
+      <label>Nơi xử lý video <select id="provider"><option value="auto">Tự động</option><option value="browser">Trình duyệt</option><option value="mac">Máy Mac của tôi</option></select></label>
+    </details>
+  </div>
+  <p id="aiNote" class="muted" hidden>Chạy trên thiết bị này. Lần đầu cần tải khoảng 165 MB và có thể lâu hơn thời lượng bài hát. Bỏ chọn để phân tích nhanh trên máy chủ.</p>
+  <input type="file" accept="audio/*,video/mp4" hidden id="file">
+</section>
+
+<main>
+<div id="notice" data-kind=""><span id="noticeIcon" aria-hidden="true"></span><span id="status" role="status"></span><span id="noticeTime" aria-hidden="true"></span><button id="noticeAction" hidden></button><button id="stopJob" hidden>Dừng phân tích</button></div>
+
+<section id="fallback" aria-label="Lấy âm thanh từ trình duyệt" hidden>
+  <div id="captureBox">
+    <div id="embed" hidden><div id="yt"></div></div>
+    <p id="instructions"></p>
+    <meter id="inputLevel" min="0" max="1" low=".05" aria-label="Mức âm thanh" hidden></meter>
+    <audio id="review" controls hidden></audio>
+    <div class="group"><button id="watch">Mở video tại đây</button><button class="primary" id="capture">Ghi âm thẻ</button><button id="discard">Hủy</button></div>
+  </div>
+  <details id="otherWays"><summary>Cách khác</summary>
+    <a id="sourceVideo" target="_blank" rel="noopener noreferrer">Mở YouTube ở thẻ mới</a>
+    <div id="bridge" hidden>Đã mở Keyfall trên Mac? <button id="localRun">Phân tích bằng Mac</button><a id="localLink" target="_blank" rel="noopener noreferrer">Mở bản cục bộ</a></div>
+  </details>
+</section>
+
+<div class="row">
+  <div class="song"><h1 id="title">Twinkle, Twinkle, Little Star</h1><div id="info" class="muted">&nbsp;</div></div>
+  <div class="group hands">
+    <button class="hand" id="low" style="--c:var(--left);--dot:1px" aria-pressed="true">Tay trái</button>
+    <button class="hand" id="high" style="--c:var(--right);--dot:50%" aria-pressed="true">Tay phải</button>
+    <button class="icon" id="labels" aria-pressed="true" aria-label="Hiện tên nốt" title="Hiện tên nốt">Aa</button>
+    <button class="icon" id="zoom" aria-pressed="false" aria-label="Phóng to phím đàn" title="Phóng to phím đàn" hidden><i data-i="zoom"></i></button>
+    <button class="icon" id="toolsToggle" aria-expanded="false" aria-controls="tools" aria-label="Tùy chọn bản tập"><i data-i="tune"></i></button>
+  </div>
+  <div id="tools">
+    <label>Bản tập <select id="level"><option value="normal">Vừa tay</option><option value="easy">Dễ · 2 nốt/tay</option><option value="full">Đủ nốt</option></select></label>
+    <label>Phân tay <select id="split"><option value="0">Tự động</option></select></label>
+    <button id="edit">Sửa nốt</button>
+    <button id="remove" hidden>Xóa bài</button>
+    <button class="icon" id="full" aria-label="Toàn màn hình" title="Toàn màn hình"><i data-i="full"></i></button>
+  </div>
 </div>
-<div class="tools">
-<label>Thư viện <select id="library"></select></label>
-<label>Bản tập <select id="level" title="Vừa tay: tối đa 4 phím trong một quãng tám. Dễ: tối đa 2 phím trong 9 bán âm. Đủ nốt AI: không giới hạn."><option value="normal">Vừa tay</option><option value="easy">Dễ · 2 nốt/tay</option><option value="full">Đủ nốt AI</option></select></label>
-<label>Phân tay <select id="split" title="Tự động theo câu nhạc hoặc chia cố định tại nốt đã chọn"><option value="0">Tự động</option></select></label>
-<div class="group"><button id="prevNote" title="Hợp âm trước (,)">‹ Trước</button><button id="nextNote" title="Hợp âm sau (.)">Tiếp ›</button><button id="edit">Sửa nốt</button></div>
+
+<section class="panel" aria-label="Phòng tập">
+  <div id="chord"><div id="leftKeys"></div><div id="rightKeys"></div></div>
+  <div id="spoken" class="sr" aria-live="polite"></div>
+  <div class="stage">
+    <canvas role="img" aria-label="Nốt rơi xuống bàn phím piano. Dùng Hợp âm trước và Hợp âm sau để nghe đọc từng hợp âm."></canvas>
+    <button id="again" class="primary" hidden><i data-i="restart"></i>Tập lại từ đầu</button>
+  </div>
+  <div id="pedalRow">
+    <button id="pedal" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h20M6 16l10-12q3-2 5 1l-8 11z"/></svg>Pedal <span id="pedalAction"></span></button>
+    <div id="pedalTimeline" aria-hidden="true"><div id="sustain"></div></div>
+    <div id="pedalNext"></div>
+  </div>
+  <div class="dock">
+    <div class="time">
+      <span id="loopFrom" hidden></span>
+      <div id="lane" role="group" aria-label="Đoạn lặp" hidden><div id="loopRange"></div><p id="loopHint">Phát tới chỗ kết thúc rồi bấm Đặt điểm B</p><input type="range" id="loopA" min="0" step=".1" aria-label="Điểm A"><input type="range" id="loopB" min="0" step=".1" aria-label="Điểm B"></div>
+      <span id="loopTo" hidden></span>
+      <span id="elapsed">0:00</span><input type="range" id="seek" min="0" step=".01" value="0" aria-label="Vị trí trong bài"><span id="duration"></span>
+    </div>
+    <div class="controls">
+      <div class="group"><button id="mute" class="icon quiet" aria-label="Tắt tiếng" aria-pressed="false"><i data-i="sound"></i></button><input type="range" id="volume" min="0" max="1" step=".01" value=".65" aria-label="Âm lượng"></div>
+      <div class="group">
+        <button class="icon quiet" id="restart" aria-label="Về đầu" title="Về đầu"><i data-i="restart"></i></button>
+        <button class="icon quiet" id="back" aria-label="Lùi 5 giây" title="Lùi 5 giây"><i data-i="back"></i></button>
+        <button class="icon" id="prevNote" aria-label="Hợp âm trước" title="Hợp âm trước"><i data-i="prev"></i></button>
+        <button class="primary" id="play" aria-label="Phát"></button>
+        <button class="icon" id="nextNote" aria-label="Hợp âm sau" title="Hợp âm sau"><i data-i="next"></i></button>
+        <button class="icon quiet" id="forward" aria-label="Tới 5 giây" title="Tới 5 giây"><i data-i="forward"></i></button>
+        <button class="icon quiet" id="repeat" aria-pressed="false" aria-label="Lặp cả bài" title="Lặp cả bài"><i data-i="repeat"></i></button>
+      </div>
+      <div class="group"><button id="loop"><i data-i="loop"></i><span>Lặp A–B</span></button><select id="speed" aria-label="Tốc độ phát"></select></div>
+    </div>
+  </div>
+</section>
+<footer><span><kbd>Space</kbd> Phát / dừng</span><span><kbd>,</kbd> <kbd>.</kbd> Đổi hợp âm</span><span><kbd>←</kbd> <kbd>→</kbd> Tua 5 giây</span><span><kbd>L</kbd> Lặp đoạn</span><span><kbd>1</kbd> <kbd>2</kbd> Tay trái / phải</span><span><kbd>−</kbd> <kbd>=</kbd> Tốc độ</span><span><kbd>R</kbd> Về đầu</span></footer>
+</main>
+
+<div id="help" popover aria-labelledby="helpTitle">
+  <h2 id="helpTitle">Cách tập</h2>
+  <dl>
+    <dt>Nốt rơi</dt><dd>Đánh phím khi nốt chạm bàn phím, giữ tới khi nốt đi hết. Nốt vuông màu xanh là tay trái, nốt tròn màu tím là tay phải.</dd>
+    <dt>Từng hợp âm</dt><dd>Hai nút cạnh nút Phát bước qua từng hợp âm để bạn dò phím.</dd>
+    <dt>Lặp A–B</dt><dd>Bấm ở đầu đoạn khó, bấm lần nữa ở cuối đoạn. Kéo hai mốc để chỉnh.</dd>
+    <dt>Bản tập</dt><dd>Vừa tay: tối đa 4 phím trong một quãng tám. Dễ: tối đa 2 phím mỗi tay. Đủ nốt: giữ mọi nốt, có thể vượt tầm tay.</dd>
+    <dt>Phân tay</dt><dd>Tự động chia theo câu nhạc, hoặc chia cố định tại nốt bạn chọn.</dd>
+    <dt>Pedal</dt><dd>Đạp khi vạch vàng chạm mốc trắng, nhả khi hết vạch. Pedal AI được nhận diện từ bản thu, Pedal gợi ý được suy ra từ nốt.</dd>
+  </dl>
+  <button popovertarget="help" popovertargetaction="hide">Đóng</button>
 </div>
-<dialog id="editor"><form id="changes" method="dialog">
-<h2>Sửa nốt <span id="editTime"></span></h2>
-<p>Chỉnh nốt tại thời điểm gần nhất. Bản tập sẽ tự chia lại tay. Thay đổi chỉ áp dụng cho thẻ này.</p>
-<div id="editKeys"></div>
-<div class="group"><button type="button" id="addPitch">+ Thêm nốt</button><button id="undoAll" type="button">Khôi phục bài</button></div>
-<div class="group"><button type="button" id="cancelEdit">Hủy</button><button class="primary">Áp dụng</button></div>
+
+<dialog id="editor" aria-labelledby="editorTitle"><form id="changes" method="dialog">
+  <h2 id="editorTitle">Sửa nốt <span id="editTime"></span></h2>
+  <p>Chỉnh nốt tại thời điểm gần nhất. Bản tập sẽ tự chia lại tay. Thay đổi được lưu trên trình duyệt này.</p>
+  <div id="editKeys"></div>
+  <p id="editError" role="alert"></p>
+  <div class="group"><button type="button" id="addPitch">Thêm nốt</button><button id="undoAll" type="button">Khôi phục bài</button></div>
+  <div class="group"><button class="primary">Áp dụng</button><button type="button" id="cancelEdit">Hủy</button></div>
 </form></dialog>
-<div class="row"><div class="song"><h1 id="title">Prelude in C Major</h1><small id="info">J. S. Bach &nbsp;·&nbsp; Demo excerpt</small></div>
-<div class="group"><button class="chip" style="--c:var(--b)" id="low" aria-pressed="true" title="Bật / tắt tay trái">Tay trái</button><button class="chip" id="high" style="--c:var(--a)" aria-pressed="true" title="Bật / tắt tay phải">Tay phải</button><button class="icon active" id="labels" title="Toggle note names" aria-label="Toggle note names">Aa</button><button class="icon" id="full" title="Full screen" aria-label="Full screen"><i data-i="full"></i></button></div></div>
-<section class="panel">
-<div id="chord"><div id="leftKeys"></div><div id="rightKeys"></div></div>
-<canvas aria-label="Falling notes and playable piano keyboard"></canvas>
-<div id="pedalRow">
-<button id="pedal" aria-pressed="true" title="Bật hoặc tắt hướng dẫn và tiếng ngân của pedal phải"><svg viewBox="0 0 24 24"><path d="M2 20h20M6 16l10-12q3-2 5 1l-8 11z"/></svg>Pedal <span id="pedalAction"></span></button>
-<div id="pedalTimeline"><div id="sustain"></div></div>
-<div id="pedalNext"></div>
-</div>
-<div class="time"><span id="elapsed">0:00</span><input type="range" id="seek" min="0" step=".01" value="0" aria-label="Position"><span id="duration"></span></div>
-<div class="controls"><div class="group"><button id="mute" class="icon" aria-label="Mute"><i data-i="sound"></i></button><input type="range" id="volume" min="0" max="1" step=".01" value=".65" aria-label="Volume"></div>
-<div class="group"><button class="icon" id="restart" aria-label="Restart" title="Restart"><i data-i="restart"></i></button><button class="icon" id="back" aria-label="Back five seconds"><i data-i="back"></i></button><button class="primary" id="play" aria-label="Play"></button><button class="icon" id="forward" aria-label="Forward five seconds"><i data-i="forward"></i></button><button class="icon" id="repeat" title="Repeat song" aria-label="Repeat song"><i data-i="repeat"></i></button></div>
-<div class="group"><button id="loop" title="Click to mark start, again for end, then to clear"><i data-i="loop"></i><span>Lặp A–B</span></button><select id="speed" aria-label="Playback speed"></select></div></div></section>
-<footer><kbd>,</kbd><kbd>.</kbd> Đổi hợp âm &emsp; <kbd>Space</kbd> Phát / dừng &emsp; <kbd>←</kbd><kbd>→</kbd> Tua 5 giây &emsp; <kbd>L</kbd> Lặp đoạn</footer></main>
 <script>
 const $=id=>document.getElementById(id), paths={
 arrow:'M4 12h16m-7-7 7 7-7 7',upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
 full:'M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6',sound:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14',silent:'M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6',
-restart:'M5 5v14M19 5 8 12l11 7z',back:'M4 9a9 9 0 1 1 0 6M4 4v5h5',repeat:'M3 11V8q0-3 3-3h14l-3-3m3 3-3 3M21 13v3q0 3-3 3H4l3 3m-3-3 3-3',loop:'M7 5h10a7 7 0 0 1 0 14H7A6.9 6.9 0 0 1 7 5zM9 9v6m6-6v6',play:'M6 3v18l15-9z',pause:'M5 4h4v16H5zM15 4h4v16h-4z'}
-function icon(k){return '<svg viewBox="0 0 24 24"><g '+(k==='forward'?'transform="translate(24 0) scale(-1 1)"':'')+'><path fill="'+(['play','pause','restart'].includes(k)?'currentColor':'none')+'" d="'+paths[k==='forward'?'back':k]+'"/></g>'+(['forward','back'].includes(k)?'<text x="9" y="16" font-size="11" fill="currentColor" stroke="none">5</text>':'')+'</svg>'}
-document.querySelectorAll('i').forEach(el=>el.outerHTML=icon(el.dataset.i))
-for(let n of [.25,.5,.65,.75,.85,1,1.25,1.5])$('speed').add(new Option(n+'×',n,n===1,n===1))
+restart:'M5 5v14M19 5 8 12l11 7z',back:'M4 9a9 9 0 1 1 0 6M4 4v5h5',repeat:'M3 11V8q0-3 3-3h14l-3-3m3 3-3 3M21 13v3q0 3-3 3H4l3 3m-3-3 3-3',loop:'M7 5h10a7 7 0 0 1 0 14H7A6.9 6.9 0 0 1 7 5zM9 9v6m6-6v6',prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',link:'M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1m1 5a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1',
+zoom:'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12m4.500 10.500L21 21M10 7v6m-3-3h6',tune:'M3 7h9m6 0h3M3 17h3m6 0h9M15 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6M9 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+ok:'M4 12l5 5L20 6',error:'M12 3L2 21h20zM12 10v5m0 3v.01',busy:'M12 3a9 9 0 1 0 9 9',info:'M12 11v6m0-10v.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
+play:'M6 3v18l15-9z',pause:'M5 4h4v16H5zM15 4h4v16h-4z'}
+function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><g '+(k==='forward'?'transform="translate(24 0) scale(-1 1)"':'')+'><path fill="'+(['play','pause','restart'].includes(k)?'currentColor':'none')+'" d="'+paths[k==='forward'?'back':k]+'"/></g>'+(['forward','back'].includes(k)?'<text x="9" y="16" font-size="11" fill="currentColor" stroke="none">5</text>':'')+'</svg>'}
+document.querySelectorAll('i[data-i]').forEach(el=>el.outerHTML=icon(el.dataset.i))
+// One place for progress, results and errors. A busy notice counts the seconds.
+let clock
+function say(text='',kind='info',action){
+clearInterval(clock)
+if(!text)kind=''
+if(kind==='busy'){
+const began=$('notice').dataset.kind==='busy'?say.began:say.began=Date.now()
+const show=()=>$('noticeTime').textContent=fmt((Date.now()-began)/1000)
+show();clock=setInterval(show,1000)
+}else $('noticeTime').textContent=''
+$('notice').dataset.kind=kind
+$('noticeIcon').innerHTML=kind?icon(kind):''
+if($('status').textContent!==text)$('status').textContent=text
+$('noticeAction').hidden=!action
+$('noticeAction').textContent=action?.label??''
+$('noticeAction').onclick=()=>{say();action.run()}
+}
+const prefs=(()=>{try{return JSON.parse(localStorage.keyfall||'{}')}catch{return {}}})()
+function remember(key,value){prefs[key]=value;try{localStorage.keyfall=JSON.stringify(prefs)}catch{}}
+for(let n of [.25,.5,.65,.75,.85,1,1.25,1.5])$('speed').add(new Option(n.toLocaleString('vi-VN')+'×',n,n===1,n===1))
 let notes=[],duration=0,t=0,playing=false,rate=1,A=null,B=null,repeat=false,labels=true,ctx,gain,bus,last,cursor=0
 const fmt=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0')
 function demo(){
@@ -153,30 +399,52 @@ g.gain.exponentialRampToValueAtTime(.0001,at+len+.24)
 o.connect(g).connect(bus);o.start(at);o.stop(at+len+.25)
 }}
 let preview=null
-function seek(x){preview=null;t=Math.max(0,Math.min(duration,x));reset();draw()}
+function seek(x){preview=null;panned=false;$('again').hidden=true;t=Math.max(0,Math.min(duration,x));reset();draw()}
 function setPlay(v){
+$('again').hidden=true;if(v){panned=false;if($('notice').dataset.kind==='ok')say()}
 preview=null;playing=v;if(v){audio();if(t>=duration||B!=null&&(t>=B||t<A))t=B===null?0:A}
-reset();$('play').innerHTML=icon(v?'pause':'play');$('play').ariaLabel=v?'Pause':'Play';if(W)draw()
+reset();$('play').innerHTML=icon(v?'pause':'play');$('play').ariaLabel=v?'Tạm dừng':'Phát';if(W)draw()
 }
 $('play').onclick=()=>setPlay(!playing)
 $('seek').oninput=e=>seek(+e.target.value)
-$('speed').onchange=e=>{rate=+e.target.value;e.target.blur();reset();draw()}
+$('speed').onchange=e=>{rate=+e.target.value;remember('speed',rate);reset();draw()}
 $('restart').onclick=()=>seek(A??0)
 $('back').onclick=()=>seek(t-5)
 $('forward').onclick=()=>seek(t+5)
-$('repeat').onclick=()=>repeat=$('repeat').classList.toggle('active')
+$('repeat').onclick=()=>{repeat=!repeat;$('repeat').ariaPressed=String(repeat)}
 function loop(clear=false){
 if(clear||B!==null)A=B=null
 else if(A===null||t<=A+.1)A=t
 else{B=t;seek(A)}
-$('loop').classList.toggle('active',A!==null)
-$('loop').lastChild.textContent=A===null?'Lặp A–B':fmt(A)+' – '+(B===null?'Chọn B':fmt(B)+' ×')
+showLoop()
 }
+function showLoop(){
+const on=A!==null,both=B!==null
+$('loop').lastElementChild.textContent=!on?'Lặp A–B':both?'Bỏ lặp':'Đặt điểm B'
+for(const id of ['loopFrom','lane','loopTo'])$(id).hidden=!on
+if(!on)return
+$('loopFrom').textContent=fmt(A);$('loopTo').textContent=both?fmt(B):''
+$('loopHint').hidden=both;$('loopB').hidden=$('loopRange').hidden=!both
+$('loopHint').style.left='calc('+(100*A/duration)+'% + 28px)'
+for(const [id,v] of [['loopA',A],['loopB',B]])if(v!==null){$(id).max=duration;$(id).value=v;$(id).ariaValueText=fmt(v)}
+if(both){$('loopRange').style.left='calc(8px + (100% - 16px)*'+A/duration+')';$('loopRange').style.width='calc((100% - 16px)*'+(B-A)/duration+')'}
+}
+$('loopA').oninput=e=>{A=Math.min(+e.target.value,(B??duration)-.2);showLoop();if(t<A)seek(A)}
+$('loopB').oninput=e=>{B=Math.max(+e.target.value,A+.2);showLoop();if(t>=B)seek(A)}
 $('loop').onclick=()=>loop()
 let level=.65
-$('volume').oninput=()=>{let v=+$('volume').value;if(v)level=v;if(gain)gain.gain.value=v;$('mute').innerHTML=icon(v?'sound':'silent')}
+$('volume').oninput=()=>{let v=+$('volume').value;if(v)level=v;$('volume').style.setProperty('--p',v);$('mute').ariaPressed=String(!v);remember('volume',v);if(gain)gain.gain.value=v;$('mute').innerHTML=icon(v?'sound':'silent')}
 $('mute').onclick=()=>{$('volume').value=+$('volume').value?0:level;$('volume').oninput()}
-$('labels').onclick=()=>{labels=$('labels').classList.toggle('active');draw()}
+// Names need bars at least 12 px wide. On a narrow screen asking for names zooms in.
+const namesFit=()=>unit*.84>=12
+function setZoom(v){zoomed=v;panned=false;remember('zoom',v);resize()}
+$('labels').onclick=()=>{
+if(labels&&namesFit())labels=false
+else{labels=true;if(!namesFit())setZoom(true)}
+remember('labels',labels);resize()}
+$('zoom').onclick=()=>setZoom(!zoomed)
+$('toolsToggle').onclick=()=>$('toolsToggle').ariaExpanded=String($('tools').classList.toggle('open'))
+$('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 for(let id of ['low','high'])$(id).onclick=()=>{const other=id==='low'?'high':'low'
 $(id).ariaPressed=String($(id).ariaPressed!=='true')
@@ -185,93 +453,141 @@ refreshHands()}
 const enabled=hand=>$(hand===0?'low':'high').ariaPressed==='true'
 let pedals=[],pedalOn=true
 const sounding=n=>pedalOn?n[5]:n[2]
+const shortcuts={Space:'play',ArrowLeft:'back',ArrowRight:'forward',KeyL:'loop',KeyR:'restart',Comma:'prevNote',Period:'nextNote',Digit1:'low',Digit2:'high'}
+// Chrome turns on :focus-visible before this handler runs, so track Tab directly.
+let tabbed=false
+addEventListener('pointerdown',()=>tabbed=false,true)
 document.onkeydown=e=>{
-if($('editor').open||e.target.matches('input[type=url],select,audio')||e.metaKey||e.ctrlKey)return
-let id={Space:'play',ArrowLeft:'back',ArrowRight:'forward',KeyL:'loop',Comma:'prevNote',Period:'nextNote'}[e.code]
-if(id){e.preventDefault();$(id).click()}}
+if(e.key==='Tab')tabbed=true
+const el=e.target,key=e.code
+if($('editor').open||$('help').matches(':popover-open')||el.matches('#url,audio')||e.metaKey||e.ctrlKey||e.altKey)return
+// A control reached by keyboard keeps its own keys. After a mouse click the shortcuts still apply.
+if(key==='Space'&&el.matches('[type=checkbox]'))return
+if(tabbed){
+if(el.matches('select'))return
+if(key==='Space'&&el.matches('button,a,input,summary'))return
+if(key.startsWith('Arrow')&&el.matches('input'))return
+}
+if(key==='Minus'||key==='Equal'){
+const s=$('speed'),i=s.selectedIndex+(key==='Equal'?1:-1)
+if(s.options[i]){s.selectedIndex=i;s.onchange({target:s})}
+return e.preventDefault()}
+if(shortcuts[key]){e.preventDefault();if(!e.repeat||key!=='Space')$(shortcuts[key]).click()}}
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d')
-let keys=[],W,H,line,unit,start,end,pressed
+let keys=[],W,H,line,unit,start,end,pressed,zoomed=false,panned=false,view=0,wide=0,seen=-1
+const calm=matchMedia('(prefers-reduced-motion:reduce)')
 const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' '),black=p=>names[p%12].length>1
 function resize(){
-W=canvas.clientWidth;H=canvas.clientHeight;line=H-Math.min(142,H*.26)
+W=canvas.clientWidth;H=canvas.clientHeight
+if(!W||!H||!notes.length)return
+line=H-Math.min(142,H*.26)
 canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;g.scale(devicePixelRatio,devicePixelRatio)
+// Wide screens always show C2 to B5. Narrow ones spend every pixel on this song.
+const low=Math.min(...notes.map(n=>n[0])),high=Math.max(...notes.map(n=>n[0])),roomy=W>=760
+start=Math.max(21,Math.floor(Math.min(low,roomy?36:low)/12)*12)
+end=Math.min(108,Math.max(start+23,Math.ceil((Math.max(high,roomy?83:high)+1)/12)*12-1))
 keys=[];let count=0
 for(let p=start;p<=end;p++){keys[p]=count+(black(p)?0:.5);if(!black(p))count++}
-unit=W/count;draw()
+unit=W/count
+const fits=unit>=21
+if(zoomed&&!fits)unit=24
+wide=unit*count
+$('zoom').hidden=fits;$('zoom').ariaPressed=String(zoomed)
+$('labels').ariaPressed=String(labels&&namesFit())
+view=clampView(view)
+if(!playing)follow(true)
+draw()
+}
+const clampView=x=>Math.max(0,Math.min(wide-W,x))
+// Keep the coming notes on the zoomed keyboard. If both hands do not fit, stay with one.
+function follow(jump){
+if(wide<=W+1||panned)return
+const box=[[Infinity,-Infinity],[Infinity,-Infinity]]
+for(const [p,s,d,hand] of notes){
+if(s>t+2)break
+if(s+d<=t||!enabled(hand))continue
+box[hand][0]=Math.min(box[hand][0],keys[p]*unit-unit);box[hand][1]=Math.max(box[hand][1],keys[p]*unit+unit)
+}
+let lo=Math.min(box[0][0],box[1][0]),hi=Math.max(box[0][1],box[1][1])
+if(hi-lo>W)[lo,hi]=box[1][0]<Infinity?box[1]:box[0]
+if(lo===Infinity||(lo>=view&&hi<=view+W))return
+const goal=clampView((lo+hi-W)/2)
+view=jump||calm.matches||Math.abs(goal-view)<1?goal:view+(goal-view)*.12
 }
 function rect(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
 function grad(y,h,...colors){let f=g.createLinearGradient(0,y,0,y+h);colors.forEach((c,i)=>f.addColorStop(i/(colors.length-1),c));return f}
 function label(s,x,y,size,color){g.fillStyle=color;g.font='600 '+size+'px Arial';g.textAlign='center';g.fillText(s,x,y)}
-const color=hand=>hand===0?'#53e1d1':'#b393ff'
+const color=hand=>hand===0?'#5fe0d0':'#ab90fa'
 function draw(){
-$('elapsed').textContent=fmt(t);$('seek').value=t
+if(!W)return
+$('seek').value=t;$('seek').style.setProperty('--p',duration?t/duration:0)
+if(seen!==Math.floor(t)){seen=Math.floor(t);$('elapsed').textContent=fmt(t);$('seek').ariaValueText=fmt(t)+' trên '+fmt(duration)}
+follow(!playing)
 let px=line/5.1,lit=new Map()
 if(pressed)lit.set(pressed,pressed<60?0:1)
 if(preview)for(const [p,h] of preview)lit.set(p,h)
-
-rect(0,0,W,H,0,grad(0,line,'#10111a','#191b2b'))
+rect(0,0,W,H,0,'#141415')
+g.save();g.translate(-view,0)
 for(let p=start;p<=end;p++)if(!black(p)){
 let x=(keys[p]-.5)*unit
-if(p%12===0)rect(x,0,1,line,0,'#ffffff18')
-else rect(x,0,1,line,0,'#ffffff09')
-if(p%12===0||p%12===5)rect(x,0,unit,line,0,'#ffffff03')
+rect(x,0,1,line,0,p%12===0?'#f1eee81c':'#f1eee80a')
 }
-for(let i=Math.ceil(t);i<t+5.1;i++){
-let y=line-(i-t)*px;rect(0,y,W,1,0,'#ffffff10')}
-g.save();g.beginPath();g.rect(0,0,W,line);g.clip()
+for(let i=Math.ceil(t);i<t+5.1;i++)rect(view,line-(i-t)*px,W,1,0,'#f1eee80f')
+g.save();g.beginPath();g.rect(view,0,W,line);g.clip()
 for(let [p,s,d,hand] of notes){
 if(s>t+5.1)break
 if(s+d<=t||!enabled(hand))continue
 if(!preview&&s<=t)lit.set(p,hand)
 let x=keys[p]*unit,y=line-(s+d-t)*px,h=Math.max(4,d*px-3),w=unit*(black(p)?.58:.84)
-let c=color(hand)
-g.shadowBlur=12;g.shadowColor=c+'44'
-rect(x-w/2,y,w,h,Math.min(6,w/4),grad(y,h,hand===0?'#2bbdab':'#9263eb',c))
-g.shadowBlur=0
-rect(x-w/2+2,y+1,w-4,1,0,'#ffffff66')
-if(labels&&w>=12&&h>12)label(names[p%12],x,y+h-5,Math.min(13,w*.72),'#1c1832')
+if(x<view||x>view+W){rect(x<view?view:view+W-5,y,5,h,0,color(hand));continue}
+// Shape repeats what color says: left is square with an inset line, right is round.
+rect(x-w/2,y,w,h,hand?Math.min(8,w/2,h/2):0,color(hand))
+if(!hand&&h>14){g.strokeStyle='#0f4a44';g.lineWidth=1;g.strokeRect(x-w/2+1.5,y+1.5,w-3,h-3)}
+if(labels&&w>=12&&h>14)label(names[p%12],x,y+h-5,Math.min(13,w*.7),'#141415')
 }
+g.restore()
 for(let hand=0;hand<=1;hand++){
   const slot=$(hand?'rightKeys':'leftKeys')
-  const pitches=[...lit].filter(pair=>pair[1]===hand).map(pair=>pair[0]).sort((a,b)=>a-b)
-  const value=(hand?'Phải  ':'Trái  ')+(pitches.map(noteName).join('  ')||'—')
+  const value=(hand?'Phải  ':'Trái  ')+(chordOf(lit,hand)||'—')
   if(slot.textContent!==value)slot.textContent=value
 }
 drawPedal()
-g.restore()
-rect(0,0,W,36,0,grad(0,36,'#10111aaa','#10111a00'))
-g.shadowBlur=13;g.shadowColor='#af89ff';rect(0,line-2,W,2,0,'#b199ff');g.shadowBlur=0
+rect(view,line-2,W,2,0,'#f1eee8')
 for(let b of [false,true])for(let p=start;p<=end;p++)if(black(p)===b){
 let w=b?unit*.61:unit-1.4,x=keys[p]*unit-w/2,h=(H-line)*(b?.62:1)
-rect(x,line,w,h,[0,0,4,4],b?'#05060c':'#a7a9bb')
-rect(x+(b?Math.min(2,w/4):0),line,w-(b?Math.min(4,w/2):0),h-5,[0,0,4,4],lit.has(p)?color(lit.get(p)):b?grad(line,h,'#0a0b11','#252638','#10111b'):grad(line,h,'#c6cada','#f9faff','#eef0fa'))
-if(!b&&p%12===0)label('C'+(p/12-1),x+w/2,H-14,Math.min(w*.63,12),'#57596b')
+if(x+w<view||x>view+W)continue
+rect(x,line,w,h,[0,0,4,4],b?'#0a0a0b':'#b5b1a8')
+rect(x+(b?Math.min(2,w/4):0),line,w-(b?Math.min(4,w/2):0),h-5,[0,0,4,4],lit.has(p)?color(lit.get(p)):b?'#27272a':'#f4f1ea')
+if(!b&&p%12===0&&w>=11)label('C'+(p/12-1),x+w/2,H-14,Math.min(w*.63,12),lit.has(p)?'#141415':'#6a665f')
 }
+g.restore()
 }
+const chordOf=(map,hand)=>[...map].filter(pair=>pair[1]===hand).map(pair=>pair[0]).sort((a,b)=>a-b).map(noteName).join('  ')
+let drag=null
 canvas.onpointerdown=e=>{
 let {left,top}=canvas.getBoundingClientRect(),y=e.clientY-top
-if(y<line)return
-for(let b of [true,false])for(let p=start;p<=end;p++)if(black(p)===b&&Math.abs(e.clientX-left-keys[p]*unit)<unit*(b?.31:.5)&&(!b||y<line+(H-line)*.62)){
+if(y<line){if(wide>W+1){drag={x:e.clientX,view};canvas.setPointerCapture(e.pointerId)}return}
+const at=e.clientX-left+view
+for(let b of [true,false])for(let p=start;p<=end;p++)if(black(p)===b&&Math.abs(at-keys[p]*unit)<unit*(b?.31:.5)&&(!b||y<line+(H-line)*.62)){
 audio();tone(p,.6);pressed=p;draw();canvas.setPointerCapture(e.pointerId);return}}
-canvas.onpointerup=canvas.onpointercancel=()=>{pressed=null;draw()}
+canvas.onpointermove=e=>{if(drag){panned=true;view=clampView(drag.view+drag.x-e.clientX);draw()}}
+canvas.onpointerup=canvas.onpointercancel=()=>{pressed=drag=null;draw()}
 function load(keep=false){
 if(!keep){
-for(let id of ['low','high'])$(id).ariaPressed='true' 
+for(let id of ['low','high'])$(id).ariaPressed='true'
 t=0;loop(true);setPlay(false)
 }
-let pitches=notes.map(n=>n[0])
-start=Math.max(21,Math.floor(Math.min(36,...pitches)/12)*12)
-end=Math.min(108,Math.ceil((Math.max(83,...pitches)+1)/12)*12-1)
-$('duration').textContent=fmt(duration);$('seek').max=duration;resize();refreshHands()
+$('duration').textContent=fmt(duration);$('seek').max=duration;seen=-1;resize();refreshHands();showLoop()
 }
 </script><script src="/arrangement.js"></script><script src="/practice.js"></script><script>
-choose('bach');new ResizeObserver(resize).observe(canvas)
+$('again').onclick=()=>{seek(0);setPlay(true);$('play').focus()}
+new ResizeObserver(resize).observe(canvas)
 function tick(){
 if(playing){
 let now=ctx.currentTime;t+=(now-last)*rate;last=now
 if(t>=(B??duration)){
 if(B!==null||repeat)seek(B!==null?A:0)
-else{t=duration;setPlay(false)}}
+else{t=duration;setPlay(false);$('again').hidden=false}}
 while(playing&&cursor<notes.length&&notes[cursor][1]<=t+.08*rate){
 const n=notes[cursor++],s=n[1]
 if(enabled(n[3])&&s>=t-.15&&s<(B??duration))tone(n[0],sounding(n)/rate,Math.max(0,(s-t)/rate),n[4])
@@ -317,8 +633,8 @@ function wavFile(blocks,count,hz,peak){
 }
 let recording,clip
 function showOptions(){
-  $('bridge').hidden=location.origin!=='https://keyfall-piano.onrender.com'
-  $('captureBox').hidden=!(navigator.mediaDevices?.getDisplayMedia && window.AudioWorkletNode)
+  $('bridge').hidden=!canBridge||!captureOK
+  $('captureBox').hidden=!captureOK
   $('fallback').hidden=false
 }
 function release(r){
@@ -336,13 +652,13 @@ function clearClip(){
   $('review').pause()
   $('review').removeAttribute('src')
   $('review').load()
-  $('review').hidden=$('fallback').hidden=true
+  $('review').hidden=$('fallback').hidden=$('inputLevel').hidden=true
   $('capture').textContent='Ghi âm thẻ'
   $('watch').disabled=false
   $('analyze').disabled=$('upload').disabled=library.disabled=$('localRun').disabled=false
 }
 $('localRun').onclick=()=>analyze(null,true)
-$('discard').onclick=()=>{clearClip();$('status').textContent=''}
+$('discard').onclick=()=>{clearClip();say()}
 $('capture').onclick=async()=>{
   if(clip)return analyze(clip)
   if(recording)return recording.stop?.()
@@ -383,7 +699,7 @@ $('capture').onclick=async()=>{
         if(count<hz*.3 || peak<40){
           clearClip()
           showOptions()
-          $('status').textContent='Không có âm thanh. Bật chia sẻ âm thanh của thẻ và thử lại.'
+          say('Không có âm thanh. Bật chia sẻ âm thanh của thẻ và thử lại.','error')
           return
         }
         clip=wavFile(blocks,count,hz,peak)
@@ -391,7 +707,8 @@ $('capture').onclick=async()=>{
         $('review').src=URL.createObjectURL(clip)
         $('review').hidden=false
         $('capture').textContent='Gửi bản ghi để phân tích'
-        $('status').textContent='WAV · 48 kHz · '+fmt(count/hz)+' · Nghe thử trước khi gửi.'
+        $('inputLevel').hidden=true
+        say('Đã ghi '+fmt(count/hz)+'. Nghe thử trước khi gửi.','ok')
         return
       }
       if(count>=599*hz)return
@@ -403,7 +720,10 @@ $('capture').onclick=async()=>{
       if(Math.floor(count/hz*4)!==last){
         last=Math.floor(count/hz*4)
         $('capture').textContent='Dừng · '+fmt(count/hz)
-        $('status').textContent='Đang ghi WAV · '+(level<40?'Im lặng, kiểm tra âm thanh':Math.round(20*Math.log10(level/32768))+' dBFS')
+        $('inputLevel').hidden=false
+        // Speech and music sit between -60 and 0 dB. Map that span to the meter.
+        $('inputLevel').value=level?Math.max(0,1+Math.log10(level/32768)/3):0
+        say(level<40?'Chưa nghe thấy gì. Kiểm tra âm thanh của thẻ.':'Đang ghi âm',level<40?'error':'busy')
       }
       if(count>=599*hz)r.stop()
     }
@@ -413,8 +733,10 @@ $('capture').onclick=async()=>{
     if(recording===r){
       clearClip()
       showOptions()
-      $('status').textContent='Chọn thẻ trình duyệt và bật chia sẻ âm thanh trong Chrome trên máy tính.'
+      say('Chọn thẻ trình duyệt và bật chia sẻ âm thanh trong Chrome trên máy tính.','error')
     }
   }finally{$('capture').disabled=false}
 }
-</script><script src="/imports.js"></script></html>
+</script><script src="/imports.js"></script>
+</body>
+</html>

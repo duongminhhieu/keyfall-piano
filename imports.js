@@ -1,18 +1,33 @@
 // Keep cached scores available even if the analysis service cannot access YouTube.
 const isLocal=['localhost','127.0.0.1'].includes(location.hostname)
 $('ai').onchange=()=>$('aiNote').hidden=!$('ai').checked
-if(isLocal)$('ai').parentNode.hidden=true
+if(isLocal)$('aiLabel').hidden=true
 const macOrigin='http://127.0.0.1:8765'
 const canBridge=location.origin==='https://keyfall-piano.onrender.com'
 const captureOK=!!(navigator.mediaDevices?.getDisplayMedia&&window.AudioWorkletNode)
 const imported=new Map()
+function openImport(open){
+  $('import').hidden=!open
+  $('importToggle').ariaExpanded=String(open)
+}
+$('importToggle').onclick=()=>{
+  openImport($('import').hidden)
+  if(!$('import').hidden)$('url').focus()
+}
+function linkError(text=''){
+  $('urlError').textContent=text
+  $('url').ariaInvalid=String(!!text)
+}
+$('url').oninput=()=>linkError()
 let ytPlayer=null,videoKey=null,blocked=false,videoEpoch=0
-if(!canBridge)$('provider').querySelector('[value="mac"]').remove()
+if(!canBridge||!captureOK)$('provider').querySelector('[value="mac"]').remove()
 if(!captureOK)$('provider').querySelector('[value="browser"]').remove()
+$('routes').hidden=$('provider').options.length<2
 
 function parseVideo(link){
   try{
-    const url=new URL(link.trim())
+    link=link.trim()
+    const url=new URL(/^[a-z]+:\/\//i.test(link)?link:'https://'+link)
     if(!/^https?:$/.test(url.protocol))return null
     const path=url.pathname.split('/').filter(Boolean)
     let id
@@ -43,7 +58,7 @@ function videoFallback(id){
   $('sourceVideo').href=watchURL(id)
   $('localLink').href=macOrigin+'/#video='+id
   showOptions()
-  if(!captureOK)$('status').textContent+=' Dùng Tải âm thanh hoặc Chrome trên máy tính.'
+  $('otherWays').open=!captureOK
 }
 function embedVideo(){
   const epoch=++videoEpoch
@@ -51,9 +66,10 @@ function embedVideo(){
   $('embed').hidden=false
   $('instructions').textContent='Đang mở trình phát YouTube…'
   function fail(){
+    if(epoch===videoEpoch)$('otherWays').open=true
     if(epoch!==videoEpoch)return
     closeVideo()
-    $('instructions').textContent='Không nhúng được video. Mở YouTube ở thẻ riêng rồi chọn Ghi âm thẻ.'
+    $('instructions').textContent='Không nhúng được video. Mở YouTube ở thẻ mới rồi chọn Ghi âm thẻ.'
   }
   function mount(){
     if(epoch!==videoEpoch)return
@@ -84,23 +100,30 @@ function embedVideo(){
 }
 $('watch').onclick=embedVideo
 
+const stop=text=>Object.assign(Error(text),{stopped:true})
 async function requestScore(file,id,mac){
   const target=mac?macOrigin+'/local-video':'/analyze'
   const body=file||JSON.stringify({url:watchURL(id)})
   const headers={'X-Keyfall':'1','Content-Type':file?'application/octet-stream':'application/json'}
-  let res
+  let res,stopped=false,abort
+  $('stopJob').onclick=()=>{stopped=true;abort.abort()}
+  $('stopJob').hidden=false
+  try{
   for(let attempt=0;attempt<2;attempt++){
-    const abort=new AbortController()
+    abort=new AbortController()
     const timer=setTimeout(()=>abort.abort(),mac||isLocal?900000:170000)
     try{
       res=await fetch(target,{method:'POST',headers,body,signal:abort.signal})
       if(![502,503,504].includes(res.status)||mac||file||attempt)break
     }catch(e){
+      if(stopped)throw stop('Đã dừng chờ. Máy chủ có thể cần thêm một phút để kết thúc bài này.')
       if(mac||file||attempt||e.name==='AbortError')throw e
     }finally{clearTimeout(timer)}
-    $('status').textContent='Kết nối bị ngắt. Đang kết nối lại với Keyfall…'
+    say('Kết nối bị ngắt. Đang kết nối lại với Keyfall…','busy')
     await new Promise(resolve=>setTimeout(resolve,1600))
+    if(stopped)throw stop('Đã dừng phân tích.')
   }
+  }finally{$('stopJob').hidden=true}
   if(!res.headers.get('Content-Type')?.includes('application/json'))
     throw Error('Máy chủ chưa sẵn sàng. Vui lòng thử lại sau một phút.')
   const data=await res.json()
@@ -113,45 +136,57 @@ async function requestScore(file,id,mac){
 async function analyze(file,local=false){
   if(library.disabled && !(file&&file===clip))return
   const id=file?null:parseVideo($('url').value)
-  if(!file&&!id){$('status').textContent='Vui lòng dán đúng đường dẫn YouTube.';return}
+  if(!file&&!id){
+    linkError('Link này không phải video YouTube. Ví dụ: youtube.com/watch?v=dQw4w9WgXcQ')
+    $('url').focus()
+    return
+  }
+  linkError()
   const method=local?'mac':$('provider').value
   const mac=!file&&method==='mac'&&canBridge
   const wasClip=!!file&&file===clip
   clearClip()
   setPlay(false)
   library.disabled=$('ai').disabled=$('analyze').disabled=$('upload').disabled=$('provider').disabled=true
-  $('status').textContent=(isLocal||mac)?'Đang xử lý trên máy tính. Bản dài có thể mất vài phút…':'Đang phân tích… Máy chủ có thể cần một phút để khởi động.'
+  say((isLocal||mac)?'Đang xử lý trên máy tính. Bản dài có thể mất vài phút.':'Đang phân tích. Máy chủ có thể cần một phút để khởi động.','busy')
   try{
     if(id&&Object.hasOwn(catalog,id)){
       choose(await openScore(id))
+      openImport(false)
       return
     }
     if(id&&imported.has(id)&&method==='auto'){
       choose(imported.get(id))
+      openImport(false)
       return
     }
     if(id&&(method==='browser'||(method==='auto'&&blocked&&captureOK))){
-      $('status').textContent='Phân tích từ âm thanh phát trong trình duyệt.'
+      say('Phân tích từ âm thanh phát trong trình duyệt.')
       videoFallback(id)
       embedVideo()
       return
     }
     const data=file&&$('ai').checked?await browserPiano(file):await requestScore(file,id,mac)
     data.title=data.title||(wasClip?'Bản thu từ thẻ':file?.name)||'YouTube'
-    const key='session'+scores.size
+    const key='session'+Date.now()
     register(key,data.title,data)
     if(id)imported.set(id,key)
     choose(key)
+    openImport(false)
+    const kept=await keep(key,id)
+    say('Đã thêm “'+data.title+'” vào thư viện.'+(kept?'':' Trình duyệt không cho lưu nên bài sẽ mất khi tải lại trang.'),kept?'ok':'error')
   }catch(e){
     const network=e instanceof TypeError||e.name==='AbortError'
-    $('status').textContent=network?(mac?
+    let text=network?(mac?
       'Chưa kết nối được máy Mac. Mở Start Keyfall.command hoặc dùng bản cục bộ bên dưới.':
       'Mất kết nối với Keyfall. Kiểm tra mạng rồi thử lại.'):
       e.message
-    if(id){
+    if(id&&!captureOK&&!e.stopped)text+=' Bạn có thể dùng Tải âm thanh, hoặc mở Keyfall bằng Chrome trên máy tính.'
+    say(text,e.stopped?'info':'error')
+    if(id&&!e.stopped){
       videoFallback(id)
       if(blocked&&!mac&&captureOK){
-        $('status').textContent='YouTube cần xác minh trên máy chủ. Hãy dùng âm thanh trình duyệt hoặc chọn Máy Mac.'
+        say('YouTube chặn máy chủ tải video này. Ghi lại âm thanh ngay trong trình duyệt để tiếp tục.','error')
         embedVideo()
       }
     }else if(wasClip){
@@ -166,17 +201,17 @@ async function analyze(file,local=false){
     library.disabled=$('ai').disabled=$('analyze').disabled=$('upload').disabled=$('provider').disabled=false
   }
 }
-document.querySelector('header form').onsubmit=e=>{e.preventDefault();analyze()}
+document.querySelector('#import form').onsubmit=e=>{e.preventDefault();analyze()}
 $('upload').onclick=()=>$('file').click()
 $('file').onchange=e=>{if(e.target.files.length)analyze(e.target.files[0]);e.target.value=''}
 if(isLocal){
   const key=new URLSearchParams(location.hash.slice(1)).get('video')
-  if(key&&/^[\w-]{11}$/.test(key))$('url').value=watchURL(key)
+  if(key&&/^[\w-]{11}$/.test(key)){$('url').value=watchURL(key);openImport(true)}
 }
 
 async function browserPiano(file){
   if(file.size>100*1024*1024)throw Error('Vui lòng chọn tệp dưới 100 MB.')
-  $('status').textContent='Piano AI · Đang giải mã bản thu…'
+  say('Piano AI: đang giải mã bản thu','busy')
   const context=new OfflineAudioContext(1,1,16000)
   let input
   try{input=await context.decodeAudioData(await file.arrayBuffer())}
@@ -187,15 +222,15 @@ async function browserPiano(file){
     const channel=input.getChannelData(ch)
     for(let i=0;i<input.length;i++)audio[i]+=channel[i]/input.numberOfChannels
   }
-  $('status').textContent='Piano AI · Đang tải mô hình. Lần đầu cần khoảng 165 MB…'
+  say('Piano AI: đang tải mô hình','busy')
   const worker=new Worker('/piano-worker.js')
-  $('abortAI').hidden=false
+  $('stopJob').hidden=false
   try{
     return await new Promise((resolve,reject)=>{
-      $('abortAI').onclick=()=>reject(Error('Đã dừng phân tích.'))
+      $('stopJob').onclick=()=>reject(stop('Đã dừng phân tích.'))
       worker.onerror=()=>reject(Error('Không khởi động được Piano AI. Hãy thử chế độ nhanh.'))
       worker.onmessage=({data})=>{
-        if(data.progress)$('status').textContent=data.progress
+        if(data.progress)say(data.progress,'busy')
         if(data.error)reject(Error(data.error))
         if(data.score)resolve(data.score)
       }
@@ -203,7 +238,37 @@ async function browserPiano(file){
     })
   }finally{
     worker.terminate()
-    $('abortAI').hidden=true
-    $('abortAI').onclick=null
+    $('stopJob').hidden=true
+    $('stopJob').onclick=null
   }
+}
+
+// Restore the last session once every handler above exists.
+for(const id of ['level','speed'])if([...$(id).options].some(o=>o.value===String(prefs[id])))$(id).value=prefs[id]
+rate=+$('speed').value
+labels=prefs.labels??true
+zoomed=prefs.zoom??false
+$('volume').value=prefs.volume??.65
+$('volume').oninput()
+const wanted=prefs.song
+choose(scores.has(wanted)?wanted:'twinkle')
+// Bring back the last song once it has loaded, unless practice has already begun.
+{
+  const first=library.value
+  const resume=id=>{
+    if(id===wanted&&id!==first&&library.value===first&&!playing&&t===0&&!library.disabled&&!$('editor').open)choose(id)
+  }
+  stored.then(rows=>{
+    for(const [id,{name,song}] of rows){
+      if(isImported(id)){
+        register(id,name,song)
+        if(song.video)imported.set(song.video,id)
+        resume(id)
+      }else if(scores.has(id)){
+        scores.set(id,song)
+        if(library.value===id&&!playing&&t===0)prepare()
+      }
+    }
+  })
+  for(const key of Object.keys(catalog))openScore(key).then(resume).catch(()=>{})
 }
