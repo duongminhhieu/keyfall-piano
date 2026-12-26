@@ -26,7 +26,7 @@ class Tests(unittest.TestCase):
 
     def test_blocked(self):
         from server import fetch, VerificationRequired
-        error='ERROR: Sign in to confirm you’re not a bot.\n'+'More detail\n'*1000+'\x1b[31mlast line'
+        error='ERROR: Sign in to confirm you’re not a bot.\n'+'More detail\n'*1000+ 'https://example.org/file?token=test-secret \x1b[31mlast line'
         log=io.StringIO()
         with patch('server.subprocess.run',return_value=CompletedProcess([],1,b'',error.encode())), redirect_stderr(log):
             with self.assertRaises(VerificationRequired):
@@ -34,6 +34,7 @@ class Tests(unittest.TestCase):
         line=log.getvalue()
         self.assertTrue(line.startswith('yt-dlp exit 1 '))
         self.assertIn('\\x1b[31mlast line',line)
+        self.assertNotIn('test-secret',line)
         self.assertEqual(len(line.splitlines()),1)
         self.assertLess(len(line),2500)
 

@@ -14,11 +14,12 @@ const db=new Promise((ok,no)=>{
   req.onerror=()=>no(req.error)
 })
 async function songs(mode,run){
-  const store=(await db).transaction('songs',mode).objectStore('songs')
+  const tx=(await db).transaction('songs',mode)
   return new Promise((ok,no)=>{
-    const req=run(store)
-    req.onsuccess=()=>ok(req.result)
-    req.onerror=()=>no(req.error)
+    const req=run(tx.objectStore('songs'))
+    // A request can succeed before a write transaction fails at commit.
+    tx.oncomplete=()=>ok(req.result)
+    tx.onabort=()=>no(tx.error)
   })
 }
 const isImported=id=>id.startsWith('session')
@@ -249,13 +250,21 @@ $('undoAll').onclick=()=>{
   $('editor').close()
   applyNotes(song,song.original,null,'Đã khôi phục bài gốc.')
 }
-$('remove').onclick=()=>{
+$('remove').onclick=async()=>{
   const id=library.value
   if(!confirm('Xóa “'+songNow().title+'” khỏi thư viện?'))return
-  songs('readwrite',s=>s.delete(id)).catch(()=>{})
+  try{
+    await songs('readwrite',s=>s.delete(id))
+  }catch{
+    say('Không thể xóa bài khỏi bộ nhớ trình duyệt. Hãy thử lại.','error')
+    return
+  }
   for(const [video,key] of imported)if(key===id)imported.delete(video)
   scores.delete(id)
-  library.selectedOptions[0].remove()
+  const option=[...library.options].find(o=>o.value===id)
+  const current=library.value===id
+  option?.remove()
+  if(!current)return
   choose('twinkle')
   library.focus()
 }

@@ -20,7 +20,7 @@ function linkError(text=''){
 }
 $('url').oninput=()=>linkError()
 let ytPlayer=null,videoKey=null,blocked=false,videoEpoch=0
-if(!canBridge||!captureOK)$('provider').querySelector('[value="mac"]').remove()
+if(!canBridge)$('provider').querySelector('[value="mac"]').remove()
 if(!captureOK)$('provider').querySelector('[value="browser"]').remove()
 $('routes').hidden=$('provider').options.length<2
 
