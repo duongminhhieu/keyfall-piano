@@ -223,13 +223,15 @@ for(let [p,s,d,hand] of notes){
 if(s>t+5.1)break
 if(s+d<=t||!enabled(hand))continue
 if(!preview&&s<=t)lit.set(p,hand)
-let x=keys[p]*unit,y=line-(s+d-t)*px,h=Math.max(4,d*px-3),w=unit*(black(p)?.58:.84)
-let c=color(hand)
+let x=keys[p]*unit,h=Math.max(1,d*px),y=line-(s-t)*px-h,w=unit*(black(p)?.58:.84)
+let c=color(hand),r=Math.min(6,w/4),edge=Math.min(2,h/3)
 g.shadowBlur=12;g.shadowColor=c+'44'
-rect(x-w/2,y,w,h,Math.min(6,w/4),grad(y,h,hand===0?'#2bbdab':'#9263eb',c))
+rect(x-w/2,y,w,h,[r,r,0,0],grad(y,h,hand===0?'#2bbdab':'#9263eb',c))
 g.shadowBlur=0
-rect(x-w/2+2,y+1,w-4,1,0,'#ffffff66')
-if(labels&&w>=12&&h>12)label(names[p%12],x,y+h-5,Math.min(13,w*.72),'#1c1832')
+if(h>=2)rect(x-w/2+2,y+1,w-4,1,0,'#ffffff66')
+// Light edge at the attack: separates repeats without shortening the bar.
+rect(x-w/2,y+h-edge,w,edge,0,'#ffffffdd')
+if(labels&&w>=12&&h>15)label(names[p%12],x,y+h-5,Math.min(13,w*.72),'#1c1832')
 }
 for(let hand=0;hand<=1;hand++){
   const slot=$(hand?'rightKeys':'leftKeys')
