@@ -2,6 +2,9 @@ import io, wave, unittest
 import numpy as np
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from contextlib import redirect_stderr
+from subprocess import CompletedProcess
+from unittest.mock import patch
 
 def melody():
     buf=io.BytesIO()
@@ -20,6 +23,19 @@ class Tests(unittest.TestCase):
         self.assertEqual(video_id('https://youtu.be/abcdefghijk?t=1'),'abcdefghijk')
         with self.assertRaises(ValueError):
             video_id('https://localhost/watch?v=abcdefghijk')
+
+    def test_blocked(self):
+        from server import fetch, VerificationRequired
+        error='ERROR: Sign in to confirm you’re not a bot.\n'+'More detail\n'*1000+'\x1b[31mlast line'
+        log=io.StringIO()
+        with patch('server.subprocess.run',return_value=CompletedProcess([],1,b'',error.encode())), redirect_stderr(log):
+            with self.assertRaises(VerificationRequired):
+                fetch('https://youtu.be/abcdefghijk','.')
+        line=log.getvalue()
+        self.assertTrue(line.startswith('yt-dlp exit 1 '))
+        self.assertIn('\\x1b[31mlast line',line)
+        self.assertEqual(len(line.splitlines()),1)
+        self.assertLess(len(line),2500)
 
     def test_notes(self):
         from server import analyze
