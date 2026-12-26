@@ -21,7 +21,7 @@ async function verified(url,digest,cache=false){
       const mb=Math.floor(size/1048576)
       if(mb!==shown){
         shown=mb
-        postMessage({progress:'Piano AI · Đã tải '+mb+' / 147 MB · Đang chuẩn bị mô hình…'})
+        postMessage({progress:'Piano AI: đang tải mô hình, '+Math.min(100,Math.round(mb/1.47))+'%'})
       }
     }
     bytes=await new Blob(blocks).arrayBuffer()
@@ -53,7 +53,7 @@ async function transcribe(audio,session){
     const input=new Float32Array(160000)
     input.set(audio.subarray(Math.max(0,i-16000),i+144000),i?0:16000)
     const start=i/160, count=Math.min(frames-start,800)
-    postMessage({progress:'Piano AI · Đoạn '+(i/128000+1)+' / '+Math.ceil(duration/8)+' · Đang nhận diện nốt và pedal'})
+    postMessage({progress:'Piano AI: đang nhận diện nốt, đoạn '+(i/128000+1)+' / '+Math.ceil(duration/8)})
     const out=await session.run({audio:new ort.Tensor('float32',input,[1,160000])})
     for(const key of tracks){
       const n=key.startsWith('pedal')?1:88

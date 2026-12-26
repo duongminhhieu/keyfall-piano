@@ -31,7 +31,7 @@ def video_id(link):
         elif len(parts)==2 and parts[0] in ('shorts','embed','live'):
             key = parts[1]
     if not re.fullmatch('[a-zA-Z0-9_-]{11}',key):
-        raise ValueError('Paste a YouTube video link.')
+        raise ValueError('Dán đường dẫn YouTube hợp lệ.')
     return key
 
 class VerificationRequired(ValueError):
@@ -51,8 +51,8 @@ def fetch(link, folder):
         if 'video is unavailable' in error:
             raise ValueError('Video không khả dụng trên YouTube.')
         if '429' in error or '403' in error:
-            raise ValueError('YouTube denied this request. Try uploading audio.')
-        raise ValueError('Couldn’t read this video. Try a public clip under 10 minutes or upload audio.')
+            raise ValueError('YouTube từ chối yêu cầu này. Hãy tải tệp âm thanh lên.')
+        raise ValueError('Không đọc được video này. Thử video công khai dưới 10 phút hoặc tải tệp âm thanh lên.')
     return next(Path(folder).glob('audio.*')),json.loads(p.stdout.strip().splitlines()[-1])
 
 def analyze(path, precise=False):
@@ -62,11 +62,11 @@ def analyze(path, precise=False):
         '-threads','1','-i',str(path),'-t','601','-ac','1','-ar',str(rate),'-f','f32le',str(path.parent/'decoded.raw')],capture_output=True,timeout=60)
     raw=path.parent/'decoded.raw'
     if p.returncode or not raw.exists() or not raw.stat().st_size:
-        raise ValueError('Cannot decode this recording.')
+        raise ValueError('Không đọc được tệp này. Thử tệp MP3, WAV hoặc M4A.')
     audio = np.memmap(raw,dtype=np.float32,mode='r')
     duration = len(audio)/rate
     if p.returncode or duration<.15 or duration>600:
-        raise ValueError('Choose a valid audio file up to 10 minutes long.')
+        raise ValueError('Chọn bản thu dài tối đa 10 phút.')
     if precise:
         return piano.decode(piano.infer(audio),duration)
     # Two-second windows with 15 frames of context on either side.
@@ -92,7 +92,7 @@ def analyze(path, precise=False):
             if end-start>=7 and start*256/22050<duration:
                 notes.append([int(k+21),round(start*256/22050,3),round((end-start)*256/22050,3)])
     if not notes:
-        raise ValueError('No clear pitches found. Try a solo piano recording.')
+        raise ValueError('Không nghe rõ nốt nào. Thử bản thu chỉ có tiếng piano.')
     return sorted(notes,key=lambda n:n[1]),duration
 
 class Handler(BaseHTTPRequestHandler):
@@ -145,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
         link=None
         if self.headers.get('Content-Type','').split(';')[0]=='application/json':
             if not 0<size<=8192:
-                return self.reply({'error':'Invalid video URL.'},400)
+                return self.reply({'error':'Dán đường dẫn YouTube hợp lệ.'},400)
             self.connection.settimeout(15)
             try:
                 link=json.loads(self.rfile.read(size))['url']
@@ -155,17 +155,17 @@ class Handler(BaseHTTPRequestHandler):
             if key in saved:
                 return self.reply(json.loads((root/saved[key]).read_text()))
         if not lock.acquire(False):
-            return self.reply({'error':'An analysis is already running.'},409)
+            return self.reply({'error':'Máy chủ đang phân tích một bài khác. Thử lại sau một phút.'},409)
         try:
             self.connection.settimeout(45)
             if cloud:
                 now=time.monotonic()
                 recent[:]=[stamp for stamp in recent if stamp>now-600]
                 if len(recent)>=12:
-                    return self.reply({'error':'Analysis limit reached. Try again in a few minutes.'},429)
+                    return self.reply({'error':'Máy chủ đã nhận quá nhiều bài. Thử lại sau vài phút.'},429)
                 recent.append(now)
             if not 0<size<=100*1024**2:
-                raise ValueError('Choose a file under 100 MB.')
+                raise ValueError('Chọn tệp dưới 100 MB.')
             with tempfile.TemporaryDirectory() as folder:
                 if link:
                     path,title=fetch(link,folder)
@@ -175,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
                         while size:
                             chunk=self.rfile.read(min(size,262144))
                             if not chunk:
-                                raise ValueError('Incomplete upload.')
+                                raise ValueError('Tệp tải lên bị ngắt giữa chừng. Hãy thử lại.')
                             out.write(chunk)
                             size-=len(chunk)
                     title=''
@@ -195,7 +195,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             import traceback
             traceback.print_exc()
-            self.reply({'error':'Analysis failed. Try a shorter recording.'},500)
+            self.reply({'error':'Phân tích không thành công. Thử một đoạn ngắn hơn.'},500)
         finally:
             lock.release()
 
