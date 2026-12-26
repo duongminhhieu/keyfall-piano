@@ -45,7 +45,9 @@ def fetch(link, folder):
            '--print','after_move:%(title)j','-f','bestaudio/best','-o','audio.%(ext)s',url]
     p = subprocess.run(cmd,cwd=folder,capture_output=True,timeout=120)
     if p.returncode or not p.stdout.strip():
-        error=p.stderr.decode(errors='replace').lower()
+        error=p.stderr.decode(errors='replace').strip()
+        print(f'yt-dlp exit {p.returncode} {error[-2000:]!r}\n',end='',file=sys.stderr,flush=True)
+        error=error.lower()
         if 'not a bot' in error or 'sign in to confirm' in error:
             raise VerificationRequired('YouTube yêu cầu xác minh máy chủ. Bạn có thể phát trong trình duyệt hoặc chọn máy Mac.')
         if 'video is unavailable' in error:
