@@ -131,7 +131,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({'ok':True})
         elif path in {'/'+filename for filename in saved.values()}:
             self.reply((root/path[1:]).read_bytes(),kind='application/json; charset=utf-8')
-        elif path in ('/practice.js','/arrangement.js','/imports.js','/piano-worker.js'):
+        elif path in ('/osmd.js','/studio.js','/notation.js','/practice.js','/arrangement.js','/imports.js','/piano-worker.js'):
             self.reply((root/path[1:]).read_bytes(),kind='text/javascript; charset=utf-8')
         elif path=='/':
             self.reply((root/'index.html').read_bytes(),kind='text/html; charset=utf-8')

@@ -45,7 +45,10 @@ with sync_playwright() as pw:
     page.select_option('#speed','0.5')
     for song in ['viva','alice','joy','bells','bach','flower','twinkle']:
         page.select_option('#library',song)
-        assert page.evaluate('!playing && t===0 && A===null && B===null && groups.length>0')
+        if song=='flower':
+            assert page.evaluate('!playing && A>63 && B>A && rate===.5')
+        else:
+            assert page.evaluate('!playing && t===0 && A===null && B===null && groups.length>0')
         page.click('#nextNote')
         assert page.evaluate('preview.size>0')
     bars='''([pitch,at]) => {

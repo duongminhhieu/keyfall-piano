@@ -3,7 +3,9 @@ const library = $('library')
 const scores = new Map()
 function register(id, name, score) {
   scores.set(id, score)
-  library.add(new Option(name, id))
+  let star=false
+  try{star=JSON.parse(localStorage.getItem('keyfall.progress.'+id))?.settings?.star}catch{}
+  library.add(new Option((star?'★ ':'')+name, id))
 }
 
 // Imported songs and edited built-in songs stay in this browser.
@@ -81,10 +83,11 @@ function prepare(keep=false) {
   $('info').title=song.notes.length+' nốt trước khi chia tay'
   load(keep)
 }
-function choose(id) {
+function choose(id,checkpoint) {
+  Studio.leave()
   library.value=id
   say()
-  prepare()
+  Studio.restore(id,checkpoint)
   remember('song',id)
 }
 library.onchange=()=>choose(library.value)
@@ -260,6 +263,7 @@ $('remove').onclick=async()=>{
     return
   }
   for(const [video,key] of imported)if(key===id)imported.delete(video)
+  Studio.forget(id)
   scores.delete(id)
   const option=[...library.options].find(o=>o.value===id)
   const current=library.value===id

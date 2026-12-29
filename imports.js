@@ -254,9 +254,9 @@ const wanted=prefs.song
 choose(scores.has(wanted)?wanted:'twinkle')
 // Bring back the last song once it has loaded, unless practice has already begun.
 {
-  const first=library.value
+  const first=library.value,initialTime=t
   const resume=id=>{
-    if(id===wanted&&id!==first&&library.value===first&&!playing&&t===0&&!library.disabled&&!$('editor').open)choose(id)
+    if(id===wanted&&id!==first&&library.value===first&&t===initialTime&&!playing&&!$('studio').open&&!library.disabled&&!$('editor').open)choose(id)
   }
   stored.then(rows=>{
     for(const [id,{name,song}] of rows){
@@ -266,7 +266,7 @@ choose(scores.has(wanted)?wanted:'twinkle')
         resume(id)
       }else if(scores.has(id)){
         scores.set(id,song)
-        if(library.value===id&&!playing&&t===0)prepare()
+        if(library.value===id&&!playing)prepare(true)
       }
     }
   })

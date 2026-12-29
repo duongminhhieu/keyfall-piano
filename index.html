@@ -214,6 +214,16 @@ footer span{margin-inline:10px;white-space:nowrap}
   #import,#notice,#fallback{margin-inline:12px;width:auto}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#notice[data-kind=busy] #noticeIcon svg{animation:none}}
+#studio{color:var(--text);background:var(--card);width:min(600px,96vw);max-width:96vw;max-height:94dvh;border:1px solid var(--edge);border-radius:16px;padding:16px}
+#studio.wide{width:min(1100px,96vw)}
+#studio .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#piece{flex:1;overflow-wrap:anywhere}
+#studio p{margin:12px 0}
+#studio input[type=number]{width:78px;color:inherit;background:var(--bg);padding:8px;border-radius:8px;border:1px solid var(--edge);font:inherit}
+#paper{border:none;width:100%;height:60dvh;background:white}
+#savePiece,#generate,#resumePiece{background:var(--left);color:#102827}
+#sheetBtn{color:var(--brass)}
+@media(max-width:760px){.pick{flex:1;min-width:0}#saveBtn,#sheetBtn{order:1;padding:0 9px}}
 </style>
 </head>
 <body>
@@ -221,6 +231,7 @@ footer span{margin-inline:10px;white-space:nowrap}
   <div class="brand" translate="no"><svg viewBox="0 0 36 40" style="stroke-width:7" aria-hidden="true"><path stroke="#5fe0d0" d="M5 15v17M17 5v16"/><path stroke="#ab90fa" d="M29 10v19M17 32v2"/></svg>Keyfall</div>
   <p class="lead">Tập piano theo nốt rơi, chậm lại ở chỗ khó</p>
   <label class="pick"><span>Thư viện</span><select id="library" aria-label="Thư viện"></select></label>
+  <button id="saveBtn">Lưu bài</button><button id="sheetBtn">Sheet nhạc</button>
   <button popovertarget="help">Cách tập</button>
   <button id="importToggle" aria-expanded="false" aria-controls="import"><i data-i="upload"></i>Nhập bài</button>
 </header>
@@ -327,6 +338,29 @@ footer span{margin-inline:10px;white-space:nowrap}
   <button popovertarget="help" popovertargetaction="hide">Đóng</button>
 </div>
 
+<dialog id="studio" aria-labelledby="piece">
+<div class="actions"><h2 id="piece"></h2><button id="closeStudio">Đóng</button></div>
+<section id="files">
+<p id="statusSave" role="status"></p>
+<div class="actions"><button id="resumePiece">Tập tiếp</button><button id="beginPiece">Từ đầu</button><button id="savePiece">Lưu bài</button></div>
+<div class="actions"><input id="newName" class="field" maxlength="120" aria-label="Tên bài"><button id="renamePiece">Lưu bản sao</button><button id="favorite">☆ Yêu thích</button></div>
+<div class="actions"><button id="downloadPiece">Tải bài về máy</button><button id="openPiece">Mở tệp Keyfall</button><input hidden type="file" id="pieceFile" accept=".json"></div>
+<p class="muted">Bài được lưu trong trình duyệt này. Tải tệp .keyfall.json để sao lưu hoặc gửi bạn bè. Tệp chứa nốt và thiết lập tập, không chứa âm thanh.</p>
+</section>
+<section id="sheet">
+<div class="actions">
+<label>BPM <input id="bpm" type="number" min="30" max="240" step="0.01"></label><button id="tapBeat">Gõ phách</button>
+<label>Nhịp <select id="meter"><option>4/4</option><option>3/4</option></select></label>
+<label>Phách đầu (s) <input type="number" id="offset" min="0" step=".01"></label>
+<label>Giọng <select id="fifths"></select></label>
+<label>Lưới <select id="grid"><option value="4">1/16</option><option value="2">1/8</option></select></label>
+<label><input type="checkbox" id="markPedal"> Pedal</label>
+</div>
+<div class="actions"><button id="sample">Thử 8 ô nhịp</button><button id="generate">Tạo cả bài</button><button id="audition" disabled>Nghe 8 ô đầu</button><button id="xmlFile" disabled>MusicXML ↓</button><button id="printScore" disabled>In / Lưu PDF</button></div>
+<p id="sheetInfo" role="status"></p>
+<iframe id="paper" title="Bản nhạc piano" hidden></iframe>
+</section>
+</dialog>
 <dialog id="editor" aria-labelledby="editorTitle"><form id="changes" method="dialog">
   <h2 id="editorTitle">Sửa nốt <span id="editTime"></span></h2>
   <p>Chỉnh nốt tại thời điểm gần nhất. Bản tập sẽ tự chia lại tay. Thay đổi được lưu trên trình duyệt này.</p>
@@ -402,6 +436,7 @@ let preview=null
 function seek(x){preview=null;panned=false;$('again').hidden=true;t=Math.max(0,Math.min(duration,x));reset();draw()}
 function setPlay(v){
 $('again').hidden=true;if(v){panned=false;if($('notice').dataset.kind==='ok')say()}
+if(playing&&!v)Studio.save()
 preview=null;playing=v;if(v){audio();if(t>=duration||B!=null&&(t>=B||t<A))t=B===null?0:A}
 reset();$('play').innerHTML=icon(v?'pause':'play');$('play').ariaLabel=v?'Tạm dừng':'Phát';if(W)draw()
 }
@@ -460,7 +495,7 @@ addEventListener('pointerdown',()=>tabbed=false,true)
 document.onkeydown=e=>{
 if(e.key==='Tab')tabbed=true
 const el=e.target,key=e.code
-if($('editor').open||$('help').matches(':popover-open')||el.matches('#url,audio')||e.metaKey||e.ctrlKey||e.altKey)return
+if($('studio').open||$('editor').open||$('help').matches(':popover-open')||el.matches('#url,audio')||e.metaKey||e.ctrlKey||e.altKey)return
 // A control reached by keyboard keeps its own keys. After a mouse click the shortcuts still apply.
 if(key==='Space'&&el.matches('[type=checkbox]'))return
 if(tabbed){
@@ -740,6 +775,6 @@ $('capture').onclick=async()=>{
     }
   }finally{$('capture').disabled=false}
 }
-</script><script src="/imports.js"></script>
+</script><script src="/notation.js"></script><script src="/studio.js"></script><script src="/imports.js"></script>
 </body>
 </html>

@@ -44,3 +44,9 @@ Optional Cloudflare Pages front end: run sh build-pages.sh, publish dist and set
 ## Attribution
 
 The advanced engine uses Qiuqiang Kong et al., [High-resolution Piano Transcription with Pedals](https://arxiv.org/abs/2010.01815), [original checkpoint](https://doi.org/10.5281/zenodo.4034264), [ONNX conversion by stelee](https://huggingface.co/stelee/piano-transcription-onnx). Keyfall decodes the model outputs into note and pedal estimates with its own postprocessing and practice arrangements. The browser uses ONNX Runtime Web 1.22.0 via jsDelivr. The light engine loads [Spotify Basic Pitch](https://github.com/spotify/basic-pitch) from its wheel.
+
+## Practice files and sheet music
+
+**Lưu bài** saves a checkpoint per song in this browser. Use **Tải bài về máy** to back up the notes, edits, pedal and practice settings as a versioned .keyfall.json file before clearing site data. **Mở tệp Keyfall** creates a new copy. Files contain no audio. Browser storage is independent on each device and site.
+
+**Sheet nhạc** converts both hands of the selected arrangement into an estimated piano score at a fixed BPM. Confirm the downbeat in seconds, meter, key signature and grid. Preview eight measures before exporting the whole piece. Listen to the quantized pitches without pedal, download MusicXML or print to PDF. Tempo changes, overlapping voices, ornaments and tuplets may require manual editing. The renderer is OpenSheetMusicDisplay 1.9.7 (see OSMD-LICENSE), loaded on demand. Run test_studio.py with KEYFALL_TEST set to the test site to check the file and notation workflows.
