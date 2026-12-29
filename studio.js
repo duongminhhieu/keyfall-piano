@@ -48,10 +48,16 @@ const Studio=(()=>{
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
   setInterval(()=>{if(playing)save()},5000)
   for(const event of ['change','click'])document.addEventListener(event,save)
-  const report=msg=>$('statusSave').textContent=msg
+  // A late database commit must not overwrite newer import errors.
+  let revision=0
+  function report(msg){
+    $('statusSave').textContent=msg
+    return ++revision
+  }
   async function persist(){
+    const pending=report('Đang lưu…')
     const id=current,checkpoint=save(),ok=await keep(id)&&checkpoint
-    if(id===current)report(ok?'Đã lưu trên trình duyệt này · '+fmt(t):'Không lưu được. Hãy tải bài về máy.')
+    if(id===current&&pending===revision)report(ok?'Đã lưu trên trình duyệt này · '+fmt(t):'Không lưu được. Hãy tải bài về máy.')
   }
   $('savePiece').onclick=persist
   $('favorite').onclick=()=>{settings.star=!settings.star;paintFavorite();persist()}
